@@ -1,9 +1,17 @@
+using Tatsu.AI;
 using Tatsu.Players;
 using Tatsu.UI;
 
 if (args is ["--simulate", ..])
 {
     Simulation.Run(args.Length > 1 ? int.Parse(args[1]) : 2000);
+    return;
+}
+
+if (args is ["--tournament", ..])
+{
+    int Arg(int index, int value) => args.Length > index ? int.Parse(args[index]) : value;
+    TournamentCli.Run(Arg(1, 400), Arg(2, 4), Arg(3, 8), Arg(4, 0));
     return;
 }
 

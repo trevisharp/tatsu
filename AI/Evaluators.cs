@@ -33,17 +33,39 @@ public sealed class ScoreEvaluator : Evaluator
     public override float Evaluate(FastState state) => Squash(state.Difference);
 }
 
-/// <summary>Nível 2: supõe que cada lado ainda conquista metade do que falta.</summary>
+/// <summary>
+/// Nível 2: supõe que cada lado conquista metade do que falta, e que a vasa na mesa tende a
+/// ficar com a cor que a lidera.
+/// </summary>
 public sealed class PotentialEvaluator : Evaluator
 {
+    const float Lead = 0.75f;
+
     public override float Evaluate(FastState state)
     {
-        var rest = ~(state.GoldCaptured | state.RedCaptured);
-        var share = FastState.Points(rest & (FastState.Gold | FastState.Red)) * 0.5f;
-        var gold = (FastState.Points(state.GoldCaptured) + share)
-            * (FastState.GoldMultiplier(state.GoldCaptured) + 0.5f * FastState.GoldMultiplier(rest & FastState.Gold));
-        var red = (FastState.Points(state.RedCaptured) + share)
-            * (FastState.RedMultiplier(state.RedCaptured) + 0.5f * FastState.RedMultiplier(rest & FastState.Red));
+        var rest = ~(state.GoldCaptured | state.RedCaptured) & (FastState.Gold | FastState.Red);
+        uint disputed = state.Pot;
+        var fused = false;
+        int best = -1, bestStrength = -1;
+        for (int i = 0; i < state.TableCount; i++)
+        {
+            var card = state.TableCard(i);
+            disputed |= 1u << card;
+            fused |= (FastState.Fusions >> card & 1) != 0;
+            if (FastState.Strength(card) > bestStrength)
+                (best, bestStrength) = (card, FastState.Strength(card));
+        }
+        rest &= ~disputed;
+        var share = best < 0 || fused ? 0.5f : best < 14 ? Lead : 1 - Lead;
+        var tablePoints = FastState.Points(disputed);
+        var handPoints = FastState.Points(rest) * 0.5f;
+
+        var gold = (FastState.Points(state.GoldCaptured) + tablePoints * share + handPoints)
+            * (FastState.GoldMultiplier(state.GoldCaptured)
+                + FastState.GoldMultiplier(disputed) * share + FastState.GoldMultiplier(rest) * 0.5f);
+        var red = (FastState.Points(state.RedCaptured) + tablePoints * (1 - share) + handPoints)
+            * (FastState.RedMultiplier(state.RedCaptured)
+                + FastState.RedMultiplier(disputed) * (1 - share) + FastState.RedMultiplier(rest) * 0.5f);
         return Squash(gold - red);
     }
 }
