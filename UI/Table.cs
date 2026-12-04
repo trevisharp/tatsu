@@ -9,6 +9,7 @@ public interface Table : View
     [Untracked] Rules Rules { get; set; }
     [Private] float Time { get; set; }
     [Private, Untracked] Match? Match { get; set; }
+    [Private, Untracked] CardView[] Cards { get; set; }
     [Private, Untracked] SeatTag[] Tags { get; set; }
     [Private, Untracked] PushButton[] Asks { get; set; }
     [Private, Untracked] ScorePanel[] Scores { get; set; }
@@ -20,6 +21,7 @@ public interface Table : View
 
     void Design()
     {
+        Cards = [.. Deck.Create().Select(card => CardView(card))];
         Tags = [.. Enumerable.Range(0, Seats.Count).Select(_ => SeatTag())];
         Asks = [.. Enumerable.Range(0, Seats.Count).Select(_ => PushButton("Pedir carta", w: 120, h: 34, fontSize: 14, primary: true))];
         Scores = [ScorePanel(title: "SUA DUPLA"), ScorePanel(title: "RIVAIS")];
@@ -53,7 +55,7 @@ public interface Table : View
                 Brush.Swirl(x - 288, y + 10, 78, Time * 1.4f, 0.32f * match.SwirlPower);
                 Brush.Text("em disputa", Brush.Body, 13, 0xFF9D5C, x - 288, y + 102, Align.Center, match.SwirlPower);
             }
-            Brush.Text($"Vasa {Math.Min(match.State.Trick + 1, GameState.TrickCount)} de {GameState.TrickCount}",
+            Brush.Text($"Vasa {match.TrickNumber} de {GameState.TrickCount}",
                 Brush.Body, 14, Palette.Muted, w - 24, 62, Align.Right);
             Brush.Text(Rules.Play == PlayRule.OwnClanOrAsk ? "A: seu clã ou pedir" : "A: sua mão",
                 Brush.Body, 12, Palette.Muted, w - 24, 42, Align.Right, 0.7f);
@@ -73,12 +75,10 @@ public interface Table : View
         });
         Show(() =>
         {
-            for (int seat = 1; seat < Seats.Count; seat++)
-                if (Match?.CanAsk(seat) == true)
-                    Show(Asks[seat]);
+            // Sempre montados, na mesma ordem: o Pamella identifica filhos pelo tipo e índice,
+            // e um novo filho no lugar de outro herdaria seu estado. Place() esconde os inativos.
+            Show(Asks);
             Show(Effects);
-            if (Match?.Finished != true)
-                return;
             Show(Board);
             Show(Again);
             Show(Exit);
@@ -102,8 +102,7 @@ public interface Table : View
         Window.Cursor = Cursor.Arrow;
         var random = new Random();
         var state = new GameState(Rules, random, Clan);
-        var views = Deck.Create().Select(card => CardView(card)).ToArray();
-        Match = new Match(state, views, random);
+        Match = new Match(state, Cards, random);
         Effects.Match = Match;
         Board.State = null;
         Place();
@@ -120,6 +119,8 @@ public interface Table : View
         Time += dt; // invalida a mesa: fundo animado e lista de cartas
     }
 
+    const float Away = -5000;
+
     private void Place()
     {
         if (Match is not { } match)
@@ -127,7 +128,7 @@ public interface Table : View
 
         float w = Window.Width, h = Window.Height;
         var mine = match.State.ClanOf(Match.Human);
-        for (int i = 0; i < 2; i++)
+        for (int i = 0; i < 2 && !match.Revealing; i++)
         {
             var clan = i == 0 ? mine : 1 - mine;
             var captured = match.State.Captured(clan);
@@ -150,7 +151,7 @@ public interface Table : View
             tag.Name = Match.NameOf(seat);
             tag.Active = match.ActiveSeat == seat;
             Asks[seat].Tint = Palette.Tone(mine);
-            Asks[seat].LocalX = seat == 2 ? tag.LocalX + SeatTag.W + 14 : MathF.Round(spots[seat].X - 60);
+            Asks[seat].LocalX = !match.CanAsk(seat) ? Away : seat == 2 ? tag.LocalX + SeatTag.W + 14 : MathF.Round(spots[seat].X - 60);
             Asks[seat].LocalY = seat == 2 ? tag.LocalY - 1 : tag.LocalY - 46;
         }
 
@@ -159,8 +160,8 @@ public interface Table : View
         Board.Mine = mine;
         if (match.Finished)
             Board.State = match.State;
-        Again.LocalX = w / 2 - 200;
-        Exit.LocalX = w / 2 + 40;
+        Again.LocalX = match.Finished ? w / 2 - 200 : Away;
+        Exit.LocalX = match.Finished ? w / 2 + 40 : Away;
         Again.LocalY = Exit.LocalY = MathF.Round(h / 2 - 172);
     }
 

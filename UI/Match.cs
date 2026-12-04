@@ -83,6 +83,7 @@ public sealed class Match
                 motion.Order = index++;
                 motion.View.LocalX = motion.X - motion.W / 2;
                 motion.View.LocalY = motion.Y - motion.W * CardView.Ratio / 2;
+                (motion.View.Flip, motion.View.Dim, motion.View.Glow, motion.View.Hover) = (0, 0, 0, false);
                 var card = motion.Card;
                 motion.View.Clicked = () => Play(card);
             }
@@ -96,6 +97,10 @@ public sealed class Match
     public float ToastTime { get; private set; }
     public float SwirlPower { get; private set; }
     public bool Finished => phase == Phase.Over;
+
+    /// <summary>A vasa terminou mas ainda está exposta: o placar espera a coleta.</summary>
+    public bool Revealing => phase == Phase.Reveal;
+    public int TrickNumber => Math.Min(GameState.TrickCount, State.Trick + (Revealing ? 0 : 1));
     public bool Choosing => phase == Phase.Turn && State.Actor == Human;
 
     /// <summary>O assento que deve agir, ou -1 fora da hora de jogar.</summary>
@@ -112,7 +117,7 @@ public sealed class Match
             if (phase != Phase.Turn)
                 return "";
             if (State.Asked == Human)
-                return $"{NameOf(State.Turn)} pediu: escolha uma carta {Adjective(State.ClanOf(State.Turn))} para jogar por ele";
+                return $"{NameOf(State.Turn)} pediu: escolha uma carta {Adjective(State.ClanOf(State.Turn))} da sua mão";
             if (State.Asked is int asked)
                 return $"{NameOf(State.Turn)} pediu uma carta a {NameOf(asked)}...";
             if (State.Turn != Human)
@@ -135,7 +140,7 @@ public sealed class Match
         foreach (var pulse in Pulses)
             pulse.Age += dt;
         Pulses.RemoveAll(p => p.Age > 1.2f);
-        SwirlPower = Motion.Approach(SwirlPower, State.Pot.Count > 0 ? 1 : 0, dt, 4);
+        SwirlPower = Motion.Approach(SwirlPower, State.Pot.Count > 0 && !Revealing ? 1 : 0, dt, 4);
 
         if ((timer -= dt) <= 0)
             Step();
@@ -201,7 +206,7 @@ public sealed class Match
         BeginTurn();
         if (move is AskPlayer ask)
         {
-            Say($"{NameOf(owner)} → {NameOf(ask.Seat)}: \"jogue por mim!\"", Palette.Tone(State.ClanOf(owner)), 1.1f);
+            Say($"{NameOf(owner)} pede uma carta a {(ask.Seat == Human ? "você" : NameOf(ask.Seat))}", Palette.Tone(State.ClanOf(owner)), 1.1f);
             timer = 1.3f;
             return;
         }

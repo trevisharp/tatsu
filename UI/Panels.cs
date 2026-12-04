@@ -107,11 +107,11 @@ public interface Effects : View
         if (match.ToastTime > 0)
         {
             var alpha = MathF.Min(1, match.ToastTime * 4);
-            var width = Brush.Title.MeasureWidth(match.Toast, 26) + 70;
-            var y = h / 2 - 6;
-            Brush.Glow(w / 2 - width / 2, y, width, 56, match.ToastTint, 28, 26, 0.45f * alpha);
-            Brush.Box(w / 2 - width / 2, y, width, 56, Palette.PanelTop, Palette.Ink, 28, 0.93f * alpha, match.ToastTint, 1.5f);
-            Brush.Text(match.Toast, Brush.Title, 26, match.ToastTint, w / 2, y + 19, Align.Center, alpha);
+            var width = Brush.Title.MeasureWidth(match.Toast, 23) + 70;
+            var y = MathF.Min(h / 2 + 186, h - 196); // entre as cartas jogadas e o parceiro
+            Brush.Glow(w / 2 - width / 2, y, width, 46, match.ToastTint, 23, 26, 0.45f * alpha);
+            Brush.Box(w / 2 - width / 2, y, width, 46, Palette.PanelTop, Palette.Ink, 23, 0.93f * alpha, match.ToastTint, 1.5f);
+            Brush.Text(match.Toast, Brush.Title, 23, match.ToastTint, w / 2, y + 15, Align.Center, alpha);
         }
 
         var prompt = match.Prompt;
@@ -134,7 +134,7 @@ public interface ResultBoard : View
     [Private] float Time { get; set; }
 
     // Cobre a mesa para bloquear os cliques nas cartas.
-    Area Area => new(0, 0, Window.Width, Window.Height);
+    Area Area => State is null ? default : new(0, 0, Window.Width, Window.Height);
 
     void Design() => Show(() =>
     {
