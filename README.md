@@ -22,6 +22,9 @@ Use `dotnet run -c Release` para torneios. Sem janela: `dotnet run -c Release --
 - **Busca**: expectiminimax. O acaso é a distribuição oculta: a raiz faz a média sobre mundos sorteados
   que respeitam as cores visíveis (com poda Star1) e cada mundo usa alpha-beta. Dentro de um mundo todos
   veem tudo, então a busca não valoriza esconder ou descobrir informação.
+- **Velocidade**: na partida a raiz é dividida entre threads; no torneio cada thread joga uma partida.
+  A tabela de transposição (Zobrist) só entra em "clã ou pedir" com profundidade 9 ou mais, onde compensa.
+  `--bench 6 8 10` mede tudo isso.
 - **Avaliações**: Placar, Potencial e Estrategista, em ordem crescente de força.
 - **ELO**: máxima verossimilhança sobre todos os confrontos, separado por variante. Cada distribuição é
   jogada duas vezes com os lados trocados.

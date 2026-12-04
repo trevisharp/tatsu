@@ -15,6 +15,12 @@ if (args is ["--tournament", ..])
     return;
 }
 
+if (args is ["--bench", ..])
+{
+    Benchmark.Run(args.Length > 1 ? [.. args[1..].Select(int.Parse)] : [4, 6, 8, 10]);
+    return;
+}
+
 App.Run<Menu>(app =>
 {
     app.Title = "Tatsu";

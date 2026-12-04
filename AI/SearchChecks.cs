@@ -12,6 +12,7 @@ public static class SearchChecks
                 foreach (var clan in Enum.GetValues<Clan>())
                     for (int seed = 0; seed < 150; seed++)
                         Compare(new(play, lead), clan, seed);
+        CheckParallel();
         Console.WriteLine("Estado rápido e podas conferem com o motor.");
     }
 
@@ -91,13 +92,42 @@ public static class SearchChecks
                         return world;
                     })];
                 }
-                var pruned = new Search(Evaluator.Create(kind));
-                var full = new Search(Evaluator.Create(kind)) { Pruning = false };
+                var pruned = new Search(Evaluator.Create(kind)) { UseTable = false };
+                var full = new Search(Evaluator.Create(kind)) { Pruning = false, UseTable = false };
                 var (a, b) = (pruned.Choose(Worlds(), depth), full.Choose(Worlds(), depth));
                 Check(MathF.Abs(a.Value - b.Value) < 1e-3f, $"poda {kind} {depth}: {a} e {b}");
+                foreach (var from in new[] { 1, 3 })
+                {
+                    var tabled = new Search(Evaluator.Create(kind)) { UseTable = true, TableDepth = from };
+                    var c = tabled.Choose(Worlds(), depth);
+                    Check(MathF.Abs(c.Value - b.Value) < 1e-3f, $"tabela {kind} {depth}: {c} e {b}");
+                }
                 // O empate pode escolher outra jogada; o valor não pode mudar.
                 Check(pruned.Nodes <= full.Nodes, "a poda visitou mais nós");
             }
+    }
+
+    /// <summary>Fundo demais para a busca completa: paralelo e tabela contra alpha-beta puro.</summary>
+    static void CheckParallel()
+    {
+        foreach (var play in Enum.GetValues<PlayRule>())
+            foreach (var kind in new[] { EvaluatorKind.Score, EvaluatorKind.Potential, EvaluatorKind.Strategist })
+                for (int seed = 0; seed < 12; seed++)
+                {
+                    var random = new Random(seed);
+                    var game = new GameState(new(play, (LeadRule)(seed % 2)), random);
+                    for (int i = 0; i < seed; i++)
+                    {
+                        var moves = game.LegalMoves();
+                        game.Apply(moves[random.Next(moves.Count)]);
+                    }
+                    FastState[] worlds = [.. Enumerable.Range(0, 5).Select(_ => new FastState())];
+                    foreach (var world in worlds)
+                        world.Load(game.ViewFor(game.Actor), random);
+                    var plain = new Search(Evaluator.Create(kind)) { UseTable = false }.Choose(worlds, 6);
+                    var quick = new Search(Evaluator.Create(kind)) { UseTable = true, Threads = 8 }.Choose(worlds, 6);
+                    Check(MathF.Abs(plain.Value - quick.Value) < 1e-3f, $"paralelo {kind}: {quick} e {plain}");
+                }
     }
 
     static void Check(bool condition, string rule)

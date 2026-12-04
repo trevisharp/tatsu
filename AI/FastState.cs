@@ -16,8 +16,13 @@ public sealed class FastState
     static readonly int[] points = new int[1 << 14], multipliers = new int[1 << 14];
     static readonly int[] strengths = new int[Deck.Size];
 
+    // Zobrist: um número por carta em cada mão (0 a 3) e em cada posição da mesa (4 a 7).
+    static readonly ulong[] zobrist = new ulong[8 * 32];
+    ulong hash;
+
     struct Saved
     {
+        public ulong Hash;
         public uint Gold, Red, Pot, Table;
         public int TableCount, Leader, Turn, Asked, Trick, Actor, Move;
     }
@@ -32,6 +37,9 @@ public sealed class FastState
 
     static FastState()
     {
+        var random = new Random(20260101);
+        for (int i = 0; i < zobrist.Length; i++)
+            zobrist[i] = (ulong)random.NextInt64() << 1 ^ (ulong)random.NextInt64();
         var deck = Deck.Create();
         foreach (var card in deck)
             strengths[card.Id] = card.Strength;
@@ -84,9 +92,46 @@ public sealed class FastState
         return moves;
     }
 
+    /// <summary>
+    /// A chave do estado: Zobrist das mãos e da mesa, mais o que o passado deixou. Das cartas capturadas
+    /// só entram os totais, pois duas capturas com os mesmos totais têm o mesmo futuro.
+    /// </summary>
+    public ulong Key()
+    {
+        var past = (ulong)(uint)Points(goldCaptured) | (ulong)(uint)Points(redCaptured) << 6
+            | (ulong)(uint)Points(pot) << 12
+            | (ulong)(uint)GoldMultiplier(goldCaptured) << 18 | (ulong)(uint)RedMultiplier(redCaptured) << 21
+            | (ulong)(uint)GoldMultiplier(pot) << 24 | (ulong)(uint)RedMultiplier(pot) << 27
+            | (ulong)(uint)leader << 30 | (ulong)(uint)turn << 32 | (ulong)(uint)(asked + 1) << 34
+            | (ulong)(uint)trick << 37 | (ulong)(uint)tableCount << 40;
+        past = (past ^ past >> 31) * 0x9E3779B97F4A7C15;
+        past = (past ^ past >> 29) * 0xBF58476D1CE4E5B9;
+        return hash ^ past ^ past >> 32;
+    }
+
+    void Rehash()
+    {
+        hash = 0;
+        for (int seat = 0; seat < Seats.Count; seat++)
+            for (var rest = hands[seat]; rest != 0; rest &= rest - 1)
+                hash ^= zobrist[seat * 32 + BitOperations.TrailingZeroCount(rest)];
+        for (int i = 0; i < tableCount; i++)
+            hash ^= zobrist[(4 + i) * 32 + TableCard(i)];
+    }
+
+    /// <summary>Copia outro estado, como raiz (sem o que desfazer).</summary>
+    public void CopyFrom(FastState other)
+    {
+        other.hands.CopyTo(hands, 0);
+        (hash, top, ownClan, winnerLeads, firstClan) = (other.hash, 0, other.ownClan, other.winnerLeads, other.firstClan);
+        (goldCaptured, redCaptured, pot, table) = (other.goldCaptured, other.redCaptured, other.pot, other.table);
+        (tableCount, leader, turn, asked, trick) = (other.tableCount, other.leader, other.turn, other.asked, other.trick);
+    }
+
     public void Apply(int move)
     {
         ref var saved = ref stack[top++];
+        saved.Hash = hash;
         saved.Gold = goldCaptured;
         saved.Red = redCaptured;
         saved.Pot = pot;
@@ -105,6 +150,7 @@ public sealed class FastState
 
         saved.Actor = Actor;
         hands[saved.Actor] ^= 1u << move;
+        hash ^= zobrist[saved.Actor * 32 + move] ^ zobrist[(4 + tableCount) * 32 + move];
         table |= (uint)move << 5 * tableCount;
         tableCount++;
         asked = -1;
@@ -116,6 +162,7 @@ public sealed class FastState
     public void Undo()
     {
         ref var saved = ref stack[--top];
+        hash = saved.Hash;
         goldCaptured = saved.Gold;
         redCaptured = saved.Red;
         pot = saved.Pot;
@@ -137,6 +184,7 @@ public sealed class FastState
         {
             var card = TableCard(i);
             cards |= 1u << card;
+            hash ^= zobrist[(4 + i) * 32 + card];
             if (fusion < 0 && (Fusions >> card & 1) != 0)
                 fusion = i;
             if (strengths[card] > bestStrength)
@@ -205,10 +253,15 @@ public sealed class FastState
                     hands[seat] |= 1u << cards[next++];
             }
         }
+        Rehash();
     }
 
     /// <summary>Troca as mãos sorteadas por mãos conhecidas.</summary>
-    public void SetHands(uint[] known) => known.CopyTo(hands, 0);
+    public void SetHands(uint[] known)
+    {
+        known.CopyTo(hands, 0);
+        Rehash();
+    }
 
     static uint Mask(IReadOnlyList<GameCard> cards)
     {
@@ -219,7 +272,7 @@ public sealed class FastState
     }
 
     /// <summary>Todo o estado, para conferir que Undo restaura tudo.</summary>
-    public (uint, uint, uint, uint, uint, uint, uint, uint, int, int, int, int, int) Snapshot()
-        => (hands[0], hands[1], hands[2], hands[3], goldCaptured, redCaptured, pot, table,
+    public (ulong, uint, uint, uint, uint, uint, uint, uint, uint, int, int, int, int, int) Snapshot()
+        => (hash, hands[0], hands[1], hands[2], hands[3], goldCaptured, redCaptured, pot, table,
             tableCount, leader, turn, asked, trick);
 }

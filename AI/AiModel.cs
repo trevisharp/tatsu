@@ -26,13 +26,13 @@ public sealed record AiModel(EvaluatorKind Evaluator, int Depth, int Worlds)
         _ => "Estrategista"
     };
 
-    public IBot CreateBot(System.Random random, CancellationToken token = default)
-        => Evaluator == EvaluatorKind.Random ? new RandomBot(random) : new SearchBot(this, random, token);
+    public IBot CreateBot(System.Random random, CancellationToken token = default, int threads = 1)
+        => Evaluator == EvaluatorKind.Random ? new RandomBot(random) : new SearchBot(this, random, token, threads);
 }
 
-public sealed class SearchBot(AiModel model, Random random, CancellationToken token = default) : IBot
+public sealed class SearchBot(AiModel model, Random random, CancellationToken token = default, int threads = 1) : IBot
 {
-    readonly Search search = new(Evaluator.Create(model.Evaluator), token);
+    readonly Search search = new(Evaluator.Create(model.Evaluator), token) { Threads = threads };
     readonly FastState[] worlds = [.. Enumerable.Range(0, model.Worlds).Select(_ => new FastState())];
 
     public long Nodes => search.Nodes;
