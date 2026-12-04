@@ -1,3 +1,4 @@
+using Tatsu.AI;
 using Tatsu.Game;
 using Tatsu.Players;
 
@@ -63,12 +64,14 @@ public sealed class Match
     readonly List<CardMotion> order;
     Phase phase = Phase.Deal;
     TrickResult? result;
+    readonly CancellationTokenSource source = new();
+    Task<Move>? thinking;
     float timer = 1.9f;
 
-    public Match(GameState state, IReadOnlyList<CardView> views, Random random)
+    public Match(GameState state, IReadOnlyList<CardView> views, AiModel rival, Random random)
     {
         State = state;
-        bots = [.. Enumerable.Range(0, Seats.Count).Select(_ => new RandomBot(random))];
+        bots = [.. Enumerable.Range(0, Seats.Count).Select(_ => rival.CreateBot(new Random(random.Next()), source.Token))];
         motions = views.ToDictionary(view => view.Card.Id, view => new CardMotion(view.Card, view));
         order = [.. motions.Values];
 
@@ -162,8 +165,20 @@ public sealed class Match
                 break;
 
             case Phase.Turn when State.Actor != Human:
-                var view = State.ViewFor(State.Actor);
-                Do(bots[State.Actor].Choose(view, State.LegalMoves()));
+                // Pensa fora da thread da janela; a vez só anda quando a resposta chega.
+                if (thinking is null)
+                {
+                    var bot = bots[State.Actor];
+                    var view = State.ViewFor(State.Actor);
+                    var moves = State.LegalMoves();
+                    thinking = Task.Run(() => bot.Choose(view, moves), source.Token);
+                }
+                else if (thinking.IsCompleted)
+                {
+                    var move = thinking.Result;
+                    thinking = null;
+                    Do(move);
+                }
                 break;
 
             case Phase.Reveal:
@@ -180,6 +195,9 @@ public sealed class Match
                 break;
         }
     }
+
+    /// <summary>Abandona a partida, interrompendo um bot que esteja pensando.</summary>
+    public void Cancel() => source.Cancel();
 
     void BeginTurn()
     {

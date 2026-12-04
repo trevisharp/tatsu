@@ -1,3 +1,4 @@
+using Tatsu.AI;
 using Tatsu.Game;
 
 namespace Tatsu.UI;
@@ -11,6 +12,9 @@ public interface Menu : View
     [Private, Untracked] LeadRule Lead { get; set; }
     [Private, Untracked] OptionCard[] Options { get; set; }
     [Private, Untracked] PushButton Start { get; set; }
+    [Private, Untracked] PushButton Ai { get; set; }
+    [Private, Untracked] PushButton Rivals { get; set; }
+    [Private, Untracked] AiModel? Rival { get; set; }
 
     void Design()
     {
@@ -23,7 +27,17 @@ public interface Menu : View
             OptionCard("Sentido horário", "Cada vasa é iniciada pelo próximo jogador"),
             OptionCard("Quem venceu", "Inicia quem venceu a vasa ou jogou a fusão"),
         ];
-        Start = PushButton("Jogar", w: 260, h: 58, fontSize: 22, primary: true);
+        Start = PushButton("Jogar", w: 240, h: 58, fontSize: 22, primary: true);
+
+        Ai = PushButton("Modo IA", w: 150, h: 44, fontSize: 16);
+        Rivals = PushButton("", w: 290, h: 44, fontSize: 13, tint: Palette.Muted);
+        Ai.Clicked = () => App.Push<Lab>();
+        // Passa pelos modelos salvos no Modo IA.
+        Rivals.Clicked = () =>
+        {
+            AiModel[] models = [.. ModelStore.Shared.Models];
+            Rival = models[(Array.IndexOf(models, Rival ?? AiModel.Random) + 1) % models.Length];
+        };
 
         Options[0].Clicked = () => Clan = Clan.Gold;
         Options[1].Clicked = () => Clan = Clan.Red;
@@ -35,6 +49,7 @@ public interface Menu : View
         {
             table.Clan = Clan;
             table.Rules = new(Play, Lead);
+            table.Rival = Rival;
         });
 
         Show(() =>
@@ -54,7 +69,7 @@ public interface Menu : View
             for (int row = 0; row < 3; row++)
                 Brush.Text(labels[row], Brush.Body, 13, Palette.Gold, middle - 345, Top(h) - row * 118 + 94);
         });
-        Show(() => { Show(Options); Show(Start); });
+        Show(() => { Show(Options); Show(Start); Show(Ai); Show(Rivals); });
     }
 
     private static float Top(float h) => h - 450;
@@ -75,8 +90,15 @@ public interface Menu : View
             Options[i].LocalX = MathF.Round(w / 2) - 345 + i % 2 * 360;
             Options[i].LocalY = Top(h) - i / 2 * 118;
         }
-        Start.LocalX = MathF.Round(w / 2) - 130;
+        // Um modelo escolhido pode ter sido apagado no Modo IA.
+        if (Rival is { } rival && !ModelStore.Shared.Models.Contains(rival))
+            Rival = null;
+        Rivals.Label = $"Bots: {(Rival ?? AiModel.Random).Label}";
+        Ai.LocalX = MathF.Round(w / 2) - 365;
+        Start.LocalX = MathF.Round(w / 2) - 195;
+        Rivals.LocalX = MathF.Round(w / 2) + 65;
         Start.LocalY = MathF.Max(18, Top(h) - 2 * 118 - 88);
+        Ai.LocalY = Rivals.LocalY = Start.LocalY + 7;
 
         Options[0].Selected = Clan == Clan.Gold;
         Options[1].Selected = Clan == Clan.Red;
