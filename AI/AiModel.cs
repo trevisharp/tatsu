@@ -4,18 +4,25 @@ using Tatsu.Players;
 
 namespace Tatsu.AI;
 
-/// <summary>A configuração de um bot. Duas iguais são o mesmo modelo.</summary>
-public sealed record AiModel(EvaluatorKind Evaluator, int Depth, int Worlds)
+/// <summary>
+/// A configuração de um bot. Duas iguais são o mesmo modelo. Expectation usa a busca sem sorteio, com
+/// largura e sem mundos; as outras avaliações usam mundos sorteados e não têm largura.
+/// </summary>
+public sealed record AiModel(EvaluatorKind Evaluator, int Depth, int Worlds, int Width = 0)
 {
     public const int MaxDepth = 12, MaxWorlds = 64;
 
     public static readonly AiModel Random = new(EvaluatorKind.Random, 0, 0);
 
-    public string Key => Evaluator == EvaluatorKind.Random ? "Random" : $"{Evaluator}-{Depth}-{Worlds}";
+    public bool IsBlind => Evaluator == EvaluatorKind.Expectation;
+    public string Key => Evaluator == EvaluatorKind.Random ? "Random"
+        : IsBlind ? $"{Evaluator}-{Depth}-w{Width}-{Worlds}" : $"{Evaluator}-{Depth}-{Worlds}";
     public bool IsValid => Evaluator == EvaluatorKind.Random ? this == Random
-        : Enum.IsDefined(Evaluator) && Depth is >= 1 and <= MaxDepth && Worlds is >= 1 and <= MaxWorlds;
+        : IsBlind ? Depth is >= 1 and <= Deck.Size && Worlds is 0 or 1 && Width is >= 0 and <= 8
+        : Width == 0 && Enum.IsDefined(Evaluator) && Depth is >= 1 and <= MaxDepth && Worlds is >= 1 and <= MaxWorlds;
 
     public string Label => Evaluator == EvaluatorKind.Random ? "Aleatório"
+        : IsBlind ? $"{NameOf(Evaluator)} · prof. {Depth} · {(Worlds == 1 ? "ponderada · " : "")}{(Width == 0 ? "sem limite" : $"largura {Width}")}"
         : $"{NameOf(Evaluator)} · prof. {Depth} · {Worlds} {(Worlds == 1 ? "mundo" : "mundos")}";
 
     public static string NameOf(EvaluatorKind kind) => kind switch
@@ -23,14 +30,24 @@ public sealed record AiModel(EvaluatorKind Evaluator, int Depth, int Worlds)
         EvaluatorKind.Random => "Aleatório",
         EvaluatorKind.Score => "Placar",
         EvaluatorKind.Potential => "Potencial",
-        _ => "Estrategista"
+        EvaluatorKind.Strategist => "Estrategista",
+        _ => "Expectativa"
     };
 
     public IBot CreateBot(System.Random random, CancellationToken token = default, int threads = 1)
-        => Evaluator == EvaluatorKind.Random ? new RandomBot(random) : new SearchBot(this, random, token, threads);
+        => Evaluator == EvaluatorKind.Random ? new RandomBot(random)
+        : IsBlind ? new BlindBot(this, token, threads) : new SearchBot(this, random, token, threads);
 }
 
-public sealed class SearchBot(AiModel model, Random random, CancellationToken token = default, int threads = 1) : IBot
+/// <summary>Um bot que mede o próprio custo.</summary>
+public interface ITimedBot
+{
+    long Nodes { get; }
+    TimeSpan Elapsed { get; }
+    int Decisions { get; }
+}
+
+public sealed class SearchBot(AiModel model, Random random, CancellationToken token = default, int threads = 1) : IBot, ITimedBot
 {
     readonly Search search = new(Evaluator.Create(model.Evaluator), token) { Threads = threads };
     readonly FastState[] worlds = [.. Enumerable.Range(0, model.Worlds).Select(_ => new FastState())];

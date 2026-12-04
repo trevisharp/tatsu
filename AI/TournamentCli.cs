@@ -1,11 +1,20 @@
 namespace Tatsu.AI;
 
-/// <summary>Torneio sem janela, em memória: --tournament jogos profundidade mundos [variante 0-4].</summary>
+/// <summary>Torneio sem janela, em memória: --tournament jogos profundidade mundos [variante 0-4].
+/// Com teto de tempo: --duel segundos variante modelos..., cada um Avaliação-profundidade-mundos[-largura].</summary>
 public static class TournamentCli
 {
+    public static void Duel(int seconds, int variant, string[] specs)
+        => Play(1_000_000, variant, [.. specs.Select(spec =>
+        {
+            var p = spec.Split('-');
+            int At(int i) => p.Length > i ? int.Parse(p[i]) : 0;
+            var model = new AiModel(Enum.Parse<EvaluatorKind>(p[0]), At(1), At(2), At(3));
+            return model.IsValid ? model : throw new ArgumentException($"Modelo inválido: {spec}");
+        })], seconds);
+
     public static void Run(int games, int depth, int worlds, int variant)
     {
-        var store = new ModelStore(null);
         AiModel[] models =
         [
             AiModel.Random,
@@ -13,11 +22,19 @@ public static class TournamentCli
                from d in new[] { 1, depth }.Distinct()
                select new AiModel(kind, d, worlds)
         ];
+        Play(games, variant, models, 3600);
+    }
+
+    static void Play(int games, int variant, AiModel[] models, int seconds)
+    {
+        var store = new ModelStore(null);
         foreach (var model in models)
             store.Add(model);
 
         var mode = Variant.All[variant];
         var tournament = new Tournament(store, models, mode, games);
+        if (!tournament.Completion.Wait(TimeSpan.FromSeconds(seconds)))
+            tournament.Stop();
         tournament.Completion.Wait();
         Console.WriteLine($"{mode.Label}: {tournament.Finished} partidas {tournament.Error}");
         var ratings = store.RatingsOf(mode.Key);
@@ -25,7 +42,7 @@ public static class TournamentCli
         {
             var r = ratings[model.Key];
             var (ms, speed) = tournament.CostOf(model);
-            Console.WriteLine($"{model.Label,-38} {r.Elo,6:0} ±{r.Margin,3:0}  {r.Wins}V {r.Draws}E {r.Losses}D  "
+            Console.WriteLine($"{model.Label,-42} {r.Elo,6:0} ±{r.Margin,3:0}  {r.Wins}V {r.Draws}E {r.Losses}D  "
                 + $"{ms,7:0.00} ms/jogada  {speed / 1e6:0.0} Mnós/s");
         }
     }

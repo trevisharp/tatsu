@@ -107,7 +107,7 @@ public sealed class Tournament
         }
 
         for (int i = 0; i < 2; i++)
-            if (bots[i] is SearchBot bot)
+            if (bots[i] is ITimedBot bot)
                 costs.AddOrUpdate((i == 0 ? first : second).Key,
                     (bot.Elapsed.TotalMilliseconds, bot.Decisions, bot.Nodes),
                     (_, c) => (c.Ms + bot.Elapsed.TotalMilliseconds, c.Decisions + bot.Decisions, c.Nodes + bot.Nodes));

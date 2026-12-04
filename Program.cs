@@ -15,6 +15,12 @@ if (args is ["--tournament", ..])
     return;
 }
 
+if (args is ["--duel", ..])
+{
+    TournamentCli.Duel(int.Parse(args[1]), int.Parse(args[2]), args[3..]);
+    return;
+}
+
 if (args is ["--bench", ..])
 {
     Benchmark.Run(args.Length > 1 ? [.. args[1..].Select(int.Parse)] : [4, 6, 8, 10]);
