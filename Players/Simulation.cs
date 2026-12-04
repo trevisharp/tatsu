@@ -10,6 +10,7 @@ public static class Simulation
     public static void Run(int games)
     {
         CheckTricks();
+        AI.SearchChecks.Run();
         foreach (var play in Enum.GetValues<PlayRule>())
             foreach (var lead in Enum.GetValues<LeadRule>())
             {

@@ -1,0 +1,62 @@
+using System.Diagnostics;
+using Tatsu.Game;
+using Tatsu.Players;
+
+namespace Tatsu.AI;
+
+/// <summary>A configuração de um bot. Duas iguais são o mesmo modelo.</summary>
+public sealed record AiModel(EvaluatorKind Evaluator, int Depth, int Worlds)
+{
+    public const int MaxDepth = 12, MaxWorlds = 64;
+
+    public static readonly AiModel Random = new(EvaluatorKind.Random, 0, 0);
+
+    public string Key => Evaluator == EvaluatorKind.Random ? "Random" : $"{Evaluator}-{Depth}-{Worlds}";
+    public bool IsValid => Evaluator == EvaluatorKind.Random ? this == Random
+        : Enum.IsDefined(Evaluator) && Depth is >= 1 and <= MaxDepth && Worlds is >= 1 and <= MaxWorlds;
+
+    public string Label => Evaluator == EvaluatorKind.Random ? "Aleatório"
+        : $"{NameOf(Evaluator)} · prof. {Depth} · {Worlds} {(Worlds == 1 ? "mundo" : "mundos")}";
+
+    public static string NameOf(EvaluatorKind kind) => kind switch
+    {
+        EvaluatorKind.Random => "Aleatório",
+        EvaluatorKind.Score => "Placar",
+        EvaluatorKind.Potential => "Potencial",
+        _ => "Estrategista"
+    };
+
+    public IBot CreateBot(System.Random random, CancellationToken token = default)
+        => Evaluator == EvaluatorKind.Random ? new RandomBot(random) : new SearchBot(this, random, token);
+}
+
+public sealed class SearchBot(AiModel model, Random random, CancellationToken token = default) : IBot
+{
+    readonly Search search = new(Evaluator.Create(model.Evaluator), token);
+    readonly FastState[] worlds = [.. Enumerable.Range(0, model.Worlds).Select(_ => new FastState())];
+
+    public long Nodes => search.Nodes;
+    public TimeSpan Elapsed { get; private set; }
+    public int Decisions { get; private set; }
+
+    public Move Choose(PlayerView view, IReadOnlyList<Move> moves)
+    {
+        if (moves.Count == 1)
+            return moves[0];
+
+        var start = Stopwatch.GetTimestamp();
+        foreach (var world in worlds)
+            world.Load(view, random);
+        var (code, _) = search.Choose(worlds, model.Depth);
+        Elapsed += Stopwatch.GetElapsedTime(start);
+        Decisions++;
+        return moves.First(move => Encode(move) == code);
+    }
+
+    public static int Encode(Move move) => move switch
+    {
+        PlayCard play => play.Card.Id,
+        AskPlayer ask => FastState.AskBase + ask.Seat,
+        _ => throw new ArgumentException("Jogada desconhecida.", nameof(move))
+    };
+}
