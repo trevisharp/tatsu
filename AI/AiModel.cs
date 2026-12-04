@@ -8,7 +8,8 @@ namespace Tatsu.AI;
 /// A configuração de um bot. Duas iguais são o mesmo modelo. Expectation usa a busca sem sorteio, com
 /// largura e sem mundos; as outras avaliações usam mundos sorteados e não têm largura.
 /// </summary>
-public sealed record AiModel(EvaluatorKind Evaluator, int Depth, int Worlds, int Width = 0)
+public sealed record AiModel(EvaluatorKind Evaluator, int Depth, int Worlds, int Width = 0,
+    BlindOptions Options = BlindOptions.None, int Millis = 0)
 {
     public const int MaxDepth = 12, MaxWorlds = 64;
 
@@ -16,13 +17,14 @@ public sealed record AiModel(EvaluatorKind Evaluator, int Depth, int Worlds, int
 
     public bool IsBlind => Evaluator == EvaluatorKind.Expectation;
     public string Key => Evaluator == EvaluatorKind.Random ? "Random"
-        : IsBlind ? $"{Evaluator}-{Depth}-w{Width}-{Worlds}" : $"{Evaluator}-{Depth}-{Worlds}";
+        : IsBlind ? $"{Evaluator}-{Depth}-w{Width}-{(int)Options}-{Millis}ms" : $"{Evaluator}-{Depth}-{Worlds}";
     public bool IsValid => Evaluator == EvaluatorKind.Random ? this == Random
-        : IsBlind ? Depth is >= 1 and <= Deck.Size && Worlds is 0 or 1 && Width is >= 0 and <= 8
+        : IsBlind ? Depth is >= 1 and <= Deck.Size && Worlds == 0 && Millis >= 0 && Width is >= 0 and <= 8
         : Width == 0 && Enum.IsDefined(Evaluator) && Depth is >= 1 and <= MaxDepth && Worlds is >= 1 and <= MaxWorlds;
 
     public string Label => Evaluator == EvaluatorKind.Random ? "Aleatório"
-        : IsBlind ? $"{NameOf(Evaluator)} · prof. {Depth} · {(Worlds == 1 ? "ponderada · " : "")}{(Width == 0 ? "sem limite" : $"largura {Width}")}"
+        : IsBlind ? $"{NameOf(Evaluator)} · prof. {Depth} · {(Width == 0 ? "sem limite" : $"larg. {Width}")}"
+            + (Options == 0 ? "" : $" · {Options}") + (Millis == 0 ? "" : $" · {Millis} ms")
         : $"{NameOf(Evaluator)} · prof. {Depth} · {Worlds} {(Worlds == 1 ? "mundo" : "mundos")}";
 
     public static string NameOf(EvaluatorKind kind) => kind switch
@@ -36,7 +38,7 @@ public sealed record AiModel(EvaluatorKind Evaluator, int Depth, int Worlds, int
 
     public IBot CreateBot(System.Random random, CancellationToken token = default, int threads = 1)
         => Evaluator == EvaluatorKind.Random ? new RandomBot(random)
-        : IsBlind ? new BlindBot(this, token, threads) : new SearchBot(this, random, token, threads);
+        : IsBlind ? new BlindBot(this, token) : new SearchBot(this, random, token, threads);
 }
 
 /// <summary>Um bot que mede o próprio custo.</summary>

@@ -18,6 +18,7 @@ public sealed class BlindState
     {
         public ulong Future;
         public uint Mine, Pool, Gold, Red, Pot, Table;
+        public uint Counts;
         public int TableCount, Leader, Turn, Asked, Trick;
     }
 
@@ -28,10 +29,15 @@ public sealed class BlindState
     readonly float[] chance = new float[2 * Seats.Count];
     int top, me, firstClan;
     bool ownClan, winnerLeads;
+    // Cores que cada oculto ainda tem: 4 bits por assento e cor, só na variante "sua mão".
+    uint counts;
     uint mine, pool, goldCaptured, redCaptured, pot, table;
     // Expectativa futura em um ulong: a soma dos pesos das cartas ainda não jogadas (ver SetWeights).
     ulong future;
     int tableCount, leader, turn, asked, trick;
+
+    /// <summary>Desconta as cores jogadas pelos ocultos. Vale antes de Load.</summary>
+    public bool CountColors { get; set; }
 
     public bool IsOver => trick == GameState.TrickCount;
     public bool IsAsking => asked >= 0;
@@ -74,6 +80,9 @@ public sealed class BlindState
         if (ActorIsMe)
             return mine;
 
+        if (CountColors)
+            return pool & ((CountOf(turn, 0) > 0 ? Gold : 0) | (CountOf(turn, 1) > 0 ? Red : 0));
+
         var cards = pool & colors[turn];
         // As cores não são recontadas: se a busca as esgotou, vale qualquer não vista.
         return cards != 0 ? cards : pool;
@@ -100,10 +109,13 @@ public sealed class BlindState
         return asks;
     }
 
+    uint CountOf(int seat, int color) => counts >> 4 * (2 * seat + color) & 15;
+
     public void Apply(int move)
     {
         ref var saved = ref stack[top++];
         saved.Future = future;
+        saved.Counts = counts;
         saved.Mine = mine;
         saved.Pool = pool;
         saved.Gold = goldCaptured;
@@ -121,6 +133,8 @@ public sealed class BlindState
             return;
         }
 
+        if (CountColors && !ownClan && turn != me)
+            counts -= 1u << 4 * (2 * turn + (move < 14 ? 0 : 1));
         var bit = ~(1u << move);
         mine &= bit;
         pool &= bit;
@@ -137,6 +151,7 @@ public sealed class BlindState
     {
         ref var saved = ref stack[--top];
         future = saved.Future;
+        counts = saved.Counts;
         mine = saved.Mine;
         pool = saved.Pool;
         goldCaptured = saved.Gold;
@@ -219,6 +234,11 @@ public sealed class BlindState
             }
             (chance[2 * seat], chance[2 * seat + 1]) = (g / gold, r / red);
         }
+        counts = 0;
+        if (CountColors && !ownClan)
+            for (int seat = 0; seat < Seats.Count; seat++)
+                if (seat != me)
+                    counts |= (uint)view.Backs[seat].Gold << 8 * seat | (uint)view.Backs[seat].Red << 8 * seat + 4;
         SetWeights(view);
     }
 
@@ -267,10 +287,15 @@ public sealed class BlindState
 
     /// <summary>A chance de quem decide ter a carta; certeza para mim e para pedidos.</summary>
     public float ChanceOf(int move)
-        => ActorIsMe || move >= Deck.Size ? 1 : Math.Min(1, chance[2 * Actor + (move < 14 ? 0 : 1)]);
+        => ActorIsMe || move >= Deck.Size ? 1
+        : CountColors && !ownClan ? CountOf(turn, move < 14 ? 0 : 1)
+            / (float)BitOperations.PopCount(pool & (move < 14 ? Gold : Red))
+        : Math.Min(1, chance[2 * Actor + (move < 14 ? 0 : 1)]);
 
     public void CopyFrom(BlindState other)
     {
+        CountColors = other.CountColors;
+        counts = other.counts;
         other.chance.CopyTo(chance, 0);
         other.weights.CopyTo(weights, 0);
         other.colors.CopyTo(colors, 0);
@@ -290,7 +315,8 @@ public sealed class BlindState
             | (ulong)(uint)FastState.GoldMultiplier(pot) << 24 | (ulong)(uint)FastState.RedMultiplier(pot) << 27
             | (ulong)(uint)leader << 30 | (ulong)(uint)turn << 32 | (ulong)(uint)(asked + 1) << 34
             | (ulong)(uint)trick << 39 | (ulong)(uint)tableCount << 42;
-        return Mix(Mix(((ulong)mine | (ulong)pool << 32) ^ 0x9E3779B97F4A7C15) ^ past ^ Mix(table + 1ul));
+        return Mix(Mix(((ulong)mine | (ulong)pool << 32) ^ 0x9E3779B97F4A7C15) ^ past
+            ^ Mix((ulong)table << 32 ^ counts ^ 0xD1B54A32D192ED03));
     }
 
     static ulong Mix(ulong value)
@@ -300,8 +326,18 @@ public sealed class BlindState
         return value ^ value >> 31;
     }
 
-    public (ulong, uint, uint, uint, uint, uint, uint, int, int, int, int, int) Snapshot()
-        => (future, mine, pool, goldCaptured, redCaptured, pot, table, tableCount, leader, turn, asked, trick);
+    /// <summary>As contas dos ocultos somam as não vistas de cada cor.</summary>
+    public bool CountsMatch()
+    {
+        uint gold = 0, red = 0;
+        for (int seat = 0; seat < Seats.Count; seat++)
+            (gold, red) = (gold + CountOf(seat, 0), red + CountOf(seat, 1));
+        return ownClan || !CountColors
+            || gold == BitOperations.PopCount(pool & Gold) && red == BitOperations.PopCount(pool & Red);
+    }
+
+    public (ulong, uint, uint, uint, uint, uint, uint, uint, int, int, int, int, int) Snapshot()
+        => (future, counts, mine, pool, goldCaptured, redCaptured, pot, table, tableCount, leader, turn, asked, trick);
 
     /// <summary>A soma refeita do zero, para conferir a incremental.</summary>
     public ulong RecomputeFuture()

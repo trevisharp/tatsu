@@ -1,7 +1,8 @@
 namespace Tatsu.AI;
 
 /// <summary>Torneio sem janela, em memória: --tournament jogos profundidade mundos [variante 0-4].
-/// Com teto de tempo: --duel segundos variante modelos..., cada um Avaliação-profundidade-mundos[-largura].</summary>
+/// Com teto de tempo: --duel segundos variante modelos..., cada um Avaliação-profundidade-mundos,
+/// ou Expectation-profundidade-largura-opções-ms.</summary>
 public static class TournamentCli
 {
     public static void Duel(int seconds, int variant, string[] specs)
@@ -9,7 +10,8 @@ public static class TournamentCli
         {
             var p = spec.Split('-');
             int At(int i) => p.Length > i ? int.Parse(p[i]) : 0;
-            var model = new AiModel(Enum.Parse<EvaluatorKind>(p[0]), At(1), At(2), At(3));
+            var model = Enum.Parse<EvaluatorKind>(p[0]) is var kind && kind == EvaluatorKind.Expectation
+                ? new AiModel(kind, At(1), 0, At(2), (BlindOptions)At(3), At(4)) : new AiModel(kind, At(1), At(2));
             return model.IsValid ? model : throw new ArgumentException($"Modelo inválido: {spec}");
         })], seconds);
 
@@ -42,8 +44,9 @@ public static class TournamentCli
         {
             var r = ratings[model.Key];
             var (ms, speed) = tournament.CostOf(model);
-            Console.WriteLine($"{model.Label,-42} {r.Elo,6:0} ±{r.Margin,3:0}  {r.Wins}V {r.Draws}E {r.Losses}D  "
-                + $"{ms,7:0.00} ms/jogada  {speed / 1e6:0.0} Mnós/s");
+            Console.WriteLine($"{model.Label,-62} {r.Elo,6:0} ±{r.Margin,3:0}  {r.Wins}V {r.Draws}E {r.Losses}D  "
+                + $"{ms,7:0.00} ms/jogada  {speed / 1e6:0.0} Mnós/s"
+                + (BlindBot.Depths.TryGetValue(model.Key, out var d) ? $"  prof. média {(double)d.Sum / d.Count:0.0}" : ""));
         }
     }
 }

@@ -124,12 +124,12 @@ public static class SearchChecks
                     {
                         if (state is null && game.Actor == seat && game.Asked is null)
                         {
-                            state = new();
+                            state = new() { CountColors = (seed & 4) != 0 };
                             state.Load(game.ViewFor(seat));
                         }
                         if (game.Actor == seat)
                         {
-                            var fresh = new BlindState();
+                            var fresh = new BlindState { CountColors = (seed & 4) != 0 };
                             fresh.Load(game.ViewFor(seat));
                             var hand = game.LegalMoves().OfType<PlayCard>().Aggregate(0u, (m, p) => m | 1u << p.Card.Id);
                             Check(fresh.Cards() == hand, "minhas cartas");
@@ -137,6 +137,8 @@ public static class SearchChecks
                             Check(fresh.ActorClan == (int)game.ClanOf(seat), "quem decide sem sorteio");
                             if (seed < 5 && game.Trick >= 2)
                                 CheckBlindPruning(fresh);
+                            if ((seed is 1 or 5 or 6) && game.Trick >= 2)
+                                CheckDeep(fresh);
                         }
                         if (state is not null && game.Asked is null)
                             CheckCandidates(state);
@@ -148,6 +150,7 @@ public static class SearchChecks
                             snapshots.Push(state.Snapshot());
                             state.Apply(played.Card.Id);
                             Check(state.Future == state.RecomputeFuture(), "expectativa incremental");
+                            Check(state.CountsMatch(), "cores dos ocultos");
                         }
                         game.Apply(move);
                         if (state is not null && game.Asked is null)
@@ -181,6 +184,59 @@ public static class SearchChecks
             Check((found & ~legal) == 0 && uint.PopCount(found) == count, "candidatas repetidas ou ilegais");
             Check(count == (width == 0 ? size : Math.Min(width, size)), "quantidade de candidatas");
         }
+    }
+
+    /// <summary>O motor iterativo confere com um minimax ingênuo; LMR é aproximado e fica de fora.</summary>
+    static void CheckDeep(BlindState state)
+    {
+        foreach (var options in new[] { BlindOptions.None, BlindOptions.Quiet, BlindOptions.Weighted,
+            BlindOptions.Weighted | BlindOptions.Quiet })
+            foreach (var (width, depth) in new[] { (0, 3), (2, 6), (3, 5) })
+            {
+                if (width == 0 && state.Trick < 3)
+                    continue;
+                var copy = new BlindState();
+                copy.CopyFrom(state);
+                var naive = Naive(copy, depth, width, options, true, copy.MyClan == 0 ? 1 : -1);
+                foreach (var extra in new[] { BlindOptions.None, BlindOptions.Ordering })
+                {
+                    var (move, value) = new DeepSearch(width, options | extra).Choose(state, depth);
+                    if (System.Numerics.BitOperations.PopCount(state.Cards() | state.Asks()) > 1)
+                        Check(MathF.Abs(naive - value) < 1e-4f, $"motor {options | extra} {width} {depth}: {value} e {naive}");
+                    Check(((state.Cards() | state.Asks()) >> move & 1) != 0, "motor joga ilegal");
+                }
+            }
+    }
+
+    static float Naive(BlindState state, int depth, int width, BlindOptions options, bool root, int sign)
+    {
+        if (state.IsOver)
+            return sign * Evaluator.Final(state.Difference);
+        if (!root && depth <= 0 && !state.IsAsking
+            && !(options.HasFlag(BlindOptions.Quiet) && state.TableCount > 0))
+            return sign * Expectation.Evaluate(state);
+
+        var buffer = new byte[32];
+        var count = Candidates.Fill(state, buffer, root ? 0 : depth <= 0 && width == 0 ? 3 : width);
+        var mine = state.ActorClan == state.MyClan;
+        var results = new List<(float Value, float Chance)>();
+        for (int i = 0; i < count; i++)
+        {
+            var chance = state.ChanceOf(buffer[i]);
+            state.Apply(buffer[i]);
+            results.Add((Naive(state, buffer[i] < Deck.Size ? depth - 1 : depth, width, options, false, sign), chance));
+            state.Undo();
+        }
+        results = [.. mine ? results.OrderByDescending(r => r.Value) : results.OrderBy(r => r.Value)];
+        if (!options.HasFlag(BlindOptions.Weighted) || state.ActorIsMe)
+            return results[0].Value;
+        float total = 0, left = 1;
+        foreach (var (value, chance) in results.SkipLast(1))
+        {
+            total += left * chance * value;
+            left *= 1 - chance;
+        }
+        return total + left * results[^1].Value;
     }
 
     static void CheckBlindPruning(BlindState state)

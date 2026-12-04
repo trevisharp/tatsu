@@ -22,8 +22,6 @@ public sealed class BlindSearch(int width, CancellationToken token = default)
     (int Index, float Value) best;
 
     public bool Pruning { get; init; } = true;
-    /// <summary>Oculto joga a melhor carta que tiver, pela chance de tê-la, em vez de sempre a melhor.</summary>
-    public bool Weighted { get; init; }
     public bool UseTable { get; init; } = true;
     public int Threads { get; init; } = 1;
     public long Nodes => workers.Sum(w => w.Nodes);
@@ -140,36 +138,6 @@ public sealed class BlindSearch(int width, CancellationToken token = default)
             var count = Candidates.Fill(state, moves, width);
             var maximizing = state.ActorClan == state.MyClan;
             var value = maximizing ? float.NegativeInfinity : float.PositiveInfinity;
-            if (search.Weighted && !state.ActorIsMe && count > 1)
-            {
-                Span<float> values = stackalloc float[count];
-                Span<float> chances = stackalloc float[count];
-                for (int i = 0; i < count; i++)
-                {
-                    int move = moves[i];
-                    chances[i] = state.ChanceOf(move);
-                    state.Apply(move);
-                    values[i] = Visit(move < Deck.Size ? depth - 1 : depth, -Limit, Limit);
-                    state.Undo();
-                }
-                values.Sort(chances);
-                if (maximizing)
-                {
-                    values.Reverse();
-                    chances.Reverse();
-                }
-                float total = 0, left = 1;
-                for (int i = 0; i < count - 1; i++)
-                {
-                    total += left * chances[i] * values[i];
-                    left *= 1 - chances[i];
-                }
-                total += left * values[count - 1];
-                if (stored)
-                    table!.Set(key, depth, total, Bound.Exact);
-                return total;
-            }
-
             for (int i = 0; i < count; i++)
             {
                 var move = moves[i];
@@ -258,10 +226,13 @@ public static class Expectation
 }
 
 /// <summary>O jogador que usa a busca sem sorteio.</summary>
-public sealed class BlindBot(AiModel model, CancellationToken token = default, int threads = 1) : IBot, ITimedBot
+public sealed class BlindBot(AiModel model, CancellationToken token = default) : IBot, ITimedBot
 {
-    readonly BlindSearch search = new(model.Width, token) { Threads = threads, Weighted = model.Worlds == 1 };
-    readonly BlindState state = new();
+    readonly DeepSearch search = new(model.Width, model.Options, token);
+    /// <summary>Profundidade média concluída por modelo, para os duelos.</summary>
+    public static readonly System.Collections.Concurrent.ConcurrentDictionary<string, (long Sum, long Count)> Depths = [];
+
+    readonly BlindState state = new() { CountColors = model.Options.HasFlag(BlindOptions.Counts) };
 
     public long Nodes => search.Nodes;
     public TimeSpan Elapsed { get; private set; }
@@ -274,8 +245,9 @@ public sealed class BlindBot(AiModel model, CancellationToken token = default, i
 
         var start = Stopwatch.GetTimestamp();
         state.Load(view);
-        var (code, _) = search.Choose(state, model.Depth);
+        var (code, _) = search.Choose(state, model.Depth, model.Millis);
         Elapsed += Stopwatch.GetElapsedTime(start);
+        Depths.AddOrUpdate(model.Key, (search.Reached, 1), (_, d) => (d.Sum + search.Reached, d.Count + 1));
         Decisions++;
         var partner = Seats.Partner(view.Seat);
         return moves.First(move => code switch
