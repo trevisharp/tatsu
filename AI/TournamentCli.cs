@@ -6,14 +6,16 @@ namespace Tatsu.AI;
 public static class TournamentCli
 {
     public static void Duel(int seconds, int variant, string[] specs)
-        => Play(1_000_000, variant, [.. specs.Select(spec =>
-        {
-            var p = spec.Split('-');
-            int At(int i) => p.Length > i ? int.Parse(p[i]) : 0;
-            var model = Enum.Parse<EvaluatorKind>(p[0]) is var kind && kind == EvaluatorKind.Expectation
-                ? new AiModel(kind, At(1), 0, At(2), (BlindOptions)At(3), At(4)) : new AiModel(kind, At(1), At(2));
-            return model.IsValid ? model : throw new ArgumentException($"Modelo inválido: {spec}");
-        })], seconds);
+        => Play(1_000_000, variant, [.. specs.Select(Parse)], seconds);
+
+    public static AiModel Parse(string spec)
+    {
+        var p = spec.Split('-');
+        int At(int i) => p.Length > i ? int.Parse(p[i]) : 0;
+        var model = Enum.Parse<EvaluatorKind>(p[0]) is var kind && kind == EvaluatorKind.Expectation
+            ? new AiModel(kind, At(1), 0, At(2), (BlindOptions)At(3), At(4)) : new AiModel(kind, At(1), At(2));
+        return model.IsValid ? model : throw new ArgumentException($"Modelo inválido: {spec}");
+    }
 
     public static void Run(int games, int depth, int worlds, int variant)
     {

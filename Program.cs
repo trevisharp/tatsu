@@ -15,6 +15,12 @@ if (args is ["--tournament", ..])
     return;
 }
 
+if (args is ["--luck", ..])
+{
+    LuckStudy.Run(int.Parse(args[1]), int.Parse(args[2]), int.Parse(args[3]), args[4..]);
+    return;
+}
+
 if (args is ["--duel", ..])
 {
     TournamentCli.Duel(int.Parse(args[1]), int.Parse(args[2]), args[3..]);
