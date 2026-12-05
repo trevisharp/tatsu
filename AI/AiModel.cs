@@ -6,23 +6,30 @@ namespace Tatsu.AI;
 
 /// <summary>
 /// A configuração de um bot. Duas iguais são o mesmo modelo. Expectation usa a busca sem sorteio, com
-/// largura e sem mundos; as outras avaliações usam mundos sorteados e não têm largura.
+/// largura e sem mundos; Master usa profundidade, larguras (pontas e meio) e o início do fim de jogo;
+/// as outras avaliações usam mundos sorteados e não têm largura.
 /// </summary>
 public sealed record AiModel(EvaluatorKind Evaluator, int Depth, int Worlds, int Width = 0,
-    BlindOptions Options = BlindOptions.None, int Millis = 0)
+    BlindOptions Options = BlindOptions.None, int Millis = 0, int Middle = 0, int Endgame = 0)
 {
     public const int MaxDepth = 12, MaxWorlds = 64;
 
     public static readonly AiModel Random = new(EvaluatorKind.Random, 0, 0);
 
     public bool IsBlind => Evaluator == EvaluatorKind.Expectation;
+    public bool IsMaster => Evaluator == EvaluatorKind.Master;
     public string Key => Evaluator == EvaluatorKind.Random ? "Random"
+        : IsMaster ? $"{Evaluator}-{Depth}-{Width}-{Middle}-{Endgame}" + (Options == 0 ? "" : $"-{(int)Options}")
         : IsBlind ? $"{Evaluator}-{Depth}-w{Width}-{(int)Options}-{Millis}ms" : $"{Evaluator}-{Depth}-{Worlds}";
     public bool IsValid => Evaluator == EvaluatorKind.Random ? this == Random
+        : IsMaster ? Depth is >= 1 and <= Deck.Size && Worlds == 0 && Width is >= 1 and <= 14 && Middle is >= 1 and <= 14
+            && Endgame is >= 0 and <= Deck.Size && (int)Options is >= 0 and < 8 && Millis == 0
         : IsBlind ? Depth is >= 1 and <= Deck.Size && Worlds == 0 && Millis >= 0 && Width is >= 0 and <= 8
-        : Width == 0 && Enum.IsDefined(Evaluator) && Depth is >= 1 and <= MaxDepth && Worlds is >= 1 and <= MaxWorlds;
+        : Width == 0 && Middle == 0 && Endgame == 0 && Enum.IsDefined(Evaluator) && Depth is >= 1 and <= MaxDepth && Worlds is >= 1 and <= MaxWorlds;
 
     public string Label => Evaluator == EvaluatorKind.Random ? "Aleatório"
+        : IsMaster ? $"{NameOf(Evaluator)} · prof. {Depth} · larg. {Width}/{Middle} · final {Endgame}"
+            + (Options == 0 ? "" : $" · {(MasterOptions)Options}")
         : IsBlind ? $"{NameOf(Evaluator)} · prof. {Depth} · {(Width == 0 ? "sem limite" : $"larg. {Width}")}"
             + (Options == 0 ? "" : $" · {Options}") + (Millis == 0 ? "" : $" · {Millis} ms")
         : $"{NameOf(Evaluator)} · prof. {Depth} · {Worlds} {(Worlds == 1 ? "mundo" : "mundos")}";
@@ -33,11 +40,13 @@ public sealed record AiModel(EvaluatorKind Evaluator, int Depth, int Worlds, int
         EvaluatorKind.Score => "Placar",
         EvaluatorKind.Potential => "Potencial",
         EvaluatorKind.Strategist => "Estrategista",
+        EvaluatorKind.Master => "Mestre",
         _ => "Expectativa"
     };
 
     public IBot CreateBot(System.Random random, CancellationToken token = default, int threads = 1)
         => Evaluator == EvaluatorKind.Random ? new RandomBot(random)
+        : IsMaster ? new MasterBot(this, random, token, threads)
         : IsBlind ? new BlindBot(this, token) : new SearchBot(this, random, token, threads);
 }
 

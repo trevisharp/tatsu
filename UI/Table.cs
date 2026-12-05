@@ -7,7 +7,8 @@ namespace Tatsu.UI;
 public interface Table : View
 {
     [Untracked] Clan Clan { get; set; }
-    [Untracked] AiModel? Rival { get; set; }
+    /// <summary>O modelo de cada assento; o 0 é o humano.</summary>
+    [Untracked] AiModel[] Bots { get; set; }
     [Untracked] Rules Rules { get; set; }
     [Private] float Time { get; set; }
     [Private, Untracked] Match? Match { get; set; }
@@ -57,7 +58,6 @@ public interface Table : View
                 Brush.Swirl(x - 288, y + 10, 78, Time * 1.4f, 0.32f * match.SwirlPower);
                 Brush.Text("em disputa", Brush.Body, 13, 0xFF9D5C, x - 288, y + 102, Align.Center, match.SwirlPower);
             }
-            Brush.Text($"Bots: {(Rival ?? AiModel.Random).Label}", Brush.Body, 12, Palette.Muted, w - 24, 82, Align.Right, 0.7f);
             Brush.Text($"Vasa {match.TrickNumber} de {GameState.TrickCount}",
                 Brush.Body, 14, Palette.Muted, w - 24, 62, Align.Right);
             Brush.Text(Rules.Play == PlayRule.OwnClanOrAsk ? "A: seu clã ou pedir" : "A: sua mão",
@@ -108,7 +108,7 @@ public interface Table : View
         Match?.Cancel();
         var random = new Random();
         var state = new GameState(Rules, random, Clan);
-        Match = new Match(state, Cards, Rival ?? AiModel.Random, random);
+        Match = new Match(state, Cards, Bots, random);
         Effects.Match = Match;
         Board.State = null;
         Place();

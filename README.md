@@ -3,9 +3,21 @@
 Jogo de vasas em duplas, feito com [Pamella](https://github.com/trevisharp/pamella).
 
 ```bash
-dotnet run                      # abre o jogo: você contra 3 bots
-dotnet run -- --simulate 2000   # só bots nas 4 variantes, conferindo as regras
+dotnet run                      # abre o jogo em "sua mão · inicia quem venceu ou jogou a fusão"
+dotnet run -- --variantes       # as 4 variantes, a escolha do clã e o Modo IA na tela
+dotnet run -- --simulate 2000   # só bots nas 4 variantes, conferindo as regras e a IA
 ```
+
+A tela inicial escolhe o bot de cada assento entre os modelos salvos, do maior ELO ao menor. Para
+medir modelos sem abrir nada e salvá-los para o jogo:
+
+```bash
+dotnet run -c Release -- --rate --jogos 3000 Random Strategist-6-8 Master-8-3-5-12-5
+```
+
+Modelos: `Avaliação-profundidade-mundos` (Score, Potential, Strategist), `Expectation-prof-largura-opções-ms`
+e `Master-prof-pontas-meio-final[-opções]`. `--arquivo caminho` grava em outro arquivo e `--variante 1-4`
+mede outra variante.
 
 ## Organização
 
@@ -29,6 +41,36 @@ Use `dotnet run -c Release` para torneios. Sem janela: `dotnet run -c Release --
 - **ELO**: máxima verossimilhança sobre todos os confrontos, separado por variante. Cada distribuição é
   jogada duas vezes com os lados trocados.
 - **Dados**: `%AppData%/Tatsu/modelos.json`, salvo ao criar ou apagar modelos e ao fim de cada torneio.
+
+## Modelo Mestre
+
+Feito para "sua mão" (`AI/MasterState.cs`, `AI/MasterSearch.cs`):
+
+- **Estado**: poucos inteiros. Cartas não jogadas e minha mão (28 bits cada), 4 bits por jogador e clã
+  com quantas cartas daquele clã ele tem, 8 bits por posição da mesa, pontos e multiplicadores por clã,
+  e o que a mesa dá a quem vencer (com o acumulado das fusões), a carta que faz a mesa e quem a jogou.
+  A chave Zobrist é atualizada a cada jogada e alimenta a tabela de transposição.
+- **Incerteza**: um oculto pode ter qualquer carta não jogada das cores que ainda tem. Na versão da
+  especificação o rival joga a melhor delas e o parceiro tem as piores que poderia ter, jogando a melhor.
+  A opção 5 (`WeightedRivals | WeightedPartner`) pondera cada carta pela chance de o jogador tê-la.
+- **Ordem**: cada carta recebe uma nota pela posição na mesa, pelo valor da mesa, por quem a está fazendo
+  e pela força futura (cartas fortes de cada time menos as fusões em jogo). Pontas consideram 3 cartas,
+  o meio 5.
+- **Profundidade**: até o fim de uma vasa dentro de 8 cartas; com 12 cartas restantes, até o fim do jogo.
+- **Avaliação**: pontos e multiplicadores em jogo divididos pelas vasas restantes, cada time levando a
+  parte das vasas decididas (vasas menos fusões em jogo) proporcional às suas cartas fortes. Cartas fortes
+  do rival na minha mão não contam: eu escolho quando entram.
+
+ELO em "sua mão · quem venceu", 3000 partidas (±24):
+
+| Modelo | ELO | ms/jogada |
+|---|---|---|
+| Mestre 8 · 3/5 · final 12 · ponderado | 1550 | 10 |
+| Mestre 8 · 3/4 · final 10 · ponderado | 1542 | 5 |
+| Expectativa · 5 ms · ponderada | 1519 | 5 |
+| Estrategista · prof. 6 · 8 mundos | 1503 | 5 |
+| Mestre 8 · 3/5 · final 12 (especificação) | 1447 | 0,7 |
+| Aleatório | 983 | 0 |
 
 ## Interpretações das regras
 

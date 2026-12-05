@@ -2,6 +2,18 @@ using Tatsu.AI;
 using Tatsu.Players;
 using Tatsu.UI;
 
+if (args.Contains("--variantes"))
+{
+    Features.AllVariants = true;
+    args = [.. args.Where(arg => arg != "--variantes")];
+}
+
+if (args is ["--rate", ..])
+{
+    TournamentCli.Rate(args[1..]);
+    return;
+}
+
 if (args is ["--simulate", ..])
 {
     Simulation.Run(args.Length > 1 ? int.Parse(args[1]) : 2000);

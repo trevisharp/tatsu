@@ -38,6 +38,10 @@ public sealed class ModelStore
     readonly string? file;
     readonly Data data = new();
 
+    /// <summary>O melhor Mestre medido: profundidade 8, larguras 3 e 5, fim de jogo a 12 cartas, cartas ponderadas.</summary>
+    public static readonly AiModel Master = new(EvaluatorKind.Master, 8, 0, 3,
+        (BlindOptions)(MasterOptions.WeightedRivals | MasterOptions.WeightedPartner), Middle: 5, Endgame: 12);
+
     /// <summary>O arquivo do usuário, compartilhado pelas telas.</summary>
     public static ModelStore Shared => field ??= new(Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Tatsu", "modelos.json"));
@@ -66,7 +70,8 @@ public sealed class ModelStore
             AiModel.Random,
             new(EvaluatorKind.Score, 4, 8),
             new(EvaluatorKind.Potential, 4, 8),
-            new(EvaluatorKind.Strategist, 4, 8)
+            new(EvaluatorKind.Strategist, 4, 8),
+            Master
         ];
     }
 
