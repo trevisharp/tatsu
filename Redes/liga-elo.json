@@ -1,0 +1,915 @@
+{
+  "Models": [
+    {
+      "Evaluator": "Random",
+      "Depth": 0,
+      "Worlds": 0,
+      "Width": 0,
+      "Options": "None",
+      "Millis": 0,
+      "Middle": 0,
+      "Endgame": 0,
+      "Net": null
+    },
+    {
+      "Evaluator": "Score",
+      "Depth": 4,
+      "Worlds": 8,
+      "Width": 0,
+      "Options": "None",
+      "Millis": 0,
+      "Middle": 0,
+      "Endgame": 0,
+      "Net": null
+    },
+    {
+      "Evaluator": "Potential",
+      "Depth": 4,
+      "Worlds": 8,
+      "Width": 0,
+      "Options": "None",
+      "Millis": 0,
+      "Middle": 0,
+      "Endgame": 0,
+      "Net": null
+    },
+    {
+      "Evaluator": "Strategist",
+      "Depth": 4,
+      "Worlds": 8,
+      "Width": 0,
+      "Options": "None",
+      "Millis": 0,
+      "Middle": 0,
+      "Endgame": 0,
+      "Net": null
+    },
+    {
+      "Evaluator": "Master",
+      "Depth": 8,
+      "Worlds": 0,
+      "Width": 3,
+      "Options": "Weighted, Counts",
+      "Millis": 0,
+      "Middle": 5,
+      "Endgame": 12,
+      "Net": null
+    },
+    {
+      "Evaluator": "Strategist",
+      "Depth": 6,
+      "Worlds": 8,
+      "Width": 0,
+      "Options": "None",
+      "Millis": 0,
+      "Middle": 0,
+      "Endgame": 0,
+      "Net": null
+    },
+    {
+      "Evaluator": "Neural",
+      "Depth": 1,
+      "Worlds": 16,
+      "Width": 0,
+      "Options": "None",
+      "Millis": 0,
+      "Middle": 0,
+      "Endgame": 0,
+      "Net": "t0"
+    },
+    {
+      "Evaluator": "Neural",
+      "Depth": 1,
+      "Worlds": 16,
+      "Width": 0,
+      "Options": "None",
+      "Millis": 0,
+      "Middle": 0,
+      "Endgame": 0,
+      "Net": "t1"
+    },
+    {
+      "Evaluator": "Neural",
+      "Depth": 1,
+      "Worlds": 16,
+      "Width": 0,
+      "Options": "None",
+      "Millis": 0,
+      "Middle": 0,
+      "Endgame": 0,
+      "Net": "t1b"
+    },
+    {
+      "Evaluator": "Neural",
+      "Depth": 1,
+      "Worlds": 16,
+      "Width": 0,
+      "Options": "None",
+      "Millis": 0,
+      "Middle": 0,
+      "Endgame": 0,
+      "Net": "n2"
+    },
+    {
+      "Evaluator": "Neural",
+      "Depth": 1,
+      "Worlds": 16,
+      "Width": 0,
+      "Options": "None",
+      "Millis": 0,
+      "Middle": 0,
+      "Endgame": 0,
+      "Net": "n3"
+    },
+    {
+      "Evaluator": "Neural",
+      "Depth": 1,
+      "Worlds": 16,
+      "Width": 0,
+      "Options": "None",
+      "Millis": 0,
+      "Middle": 0,
+      "Endgame": 0,
+      "Net": "n4"
+    },
+    {
+      "Evaluator": "Neural",
+      "Depth": 1,
+      "Worlds": 16,
+      "Width": 0,
+      "Options": "None",
+      "Millis": 0,
+      "Middle": 0,
+      "Endgame": 0,
+      "Net": "n5"
+    },
+    {
+      "Evaluator": "Neural",
+      "Depth": 1,
+      "Worlds": 16,
+      "Width": 0,
+      "Options": "None",
+      "Millis": 0,
+      "Middle": 0,
+      "Endgame": 0,
+      "Net": "n6"
+    },
+    {
+      "Evaluator": "Strategist",
+      "Depth": 1,
+      "Worlds": 8,
+      "Width": 0,
+      "Options": "None",
+      "Millis": 0,
+      "Middle": 0,
+      "Endgame": 0,
+      "Net": null
+    },
+    {
+      "Evaluator": "Neural",
+      "Depth": 1,
+      "Worlds": 4,
+      "Width": 0,
+      "Options": "None",
+      "Millis": 0,
+      "Middle": 0,
+      "Endgame": 0,
+      "Net": "t0"
+    },
+    {
+      "Evaluator": "Neural",
+      "Depth": 1,
+      "Worlds": 64,
+      "Width": 0,
+      "Options": "None",
+      "Millis": 0,
+      "Middle": 0,
+      "Endgame": 0,
+      "Net": "n4"
+    },
+    {
+      "Evaluator": "Neural",
+      "Depth": 2,
+      "Worlds": 4,
+      "Width": 0,
+      "Options": "None",
+      "Millis": 0,
+      "Middle": 0,
+      "Endgame": 0,
+      "Net": "n4"
+    },
+    {
+      "Evaluator": "Neural",
+      "Depth": 2,
+      "Worlds": 8,
+      "Width": 0,
+      "Options": "None",
+      "Millis": 0,
+      "Middle": 0,
+      "Endgame": 0,
+      "Net": "n4"
+    },
+    {
+      "Evaluator": "Neural",
+      "Depth": 2,
+      "Worlds": 16,
+      "Width": 0,
+      "Options": "None",
+      "Millis": 0,
+      "Middle": 0,
+      "Endgame": 0,
+      "Net": "n4"
+    }
+  ],
+  "Pairings": [
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Strategist-4-8",
+      "B": "Strategist-6-8",
+      "WinsA": 138,
+      "Draws": 4,
+      "WinsB": 232
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Neural-t0-16-1",
+      "B": "Strategist-4-8",
+      "WinsA": 121,
+      "Draws": 6,
+      "WinsB": 65
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Neural-t0-16-1",
+      "B": "Strategist-6-8",
+      "WinsA": 225,
+      "Draws": 11,
+      "WinsB": 154
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Neural-t0-16-1",
+      "B": "Neural-t1-16-1",
+      "WinsA": 225,
+      "Draws": 24,
+      "WinsB": 371
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Neural-t1b-16-1",
+      "B": "Strategist-6-8",
+      "WinsA": 265,
+      "Draws": 10,
+      "WinsB": 129
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Neural-n2-16-1",
+      "B": "Strategist-4-8",
+      "WinsA": 130,
+      "Draws": 4,
+      "WinsB": 40
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Master-8-3-5-12-5",
+      "B": "Neural-t1-16-1",
+      "WinsA": 302,
+      "Draws": 24,
+      "WinsB": 426
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Master-8-3-5-12-5",
+      "B": "Strategist-4-8",
+      "WinsA": 220,
+      "Draws": 16,
+      "WinsB": 122
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Neural-n2-16-1",
+      "B": "Neural-t0-16-1",
+      "WinsA": 368,
+      "Draws": 14,
+      "WinsB": 202
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Neural-t1-16-1",
+      "B": "Strategist-6-8",
+      "WinsA": 245,
+      "Draws": 9,
+      "WinsB": 110
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Master-8-3-5-12-5",
+      "B": "Neural-n2-16-1",
+      "WinsA": 318,
+      "Draws": 24,
+      "WinsB": 484
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Neural-t0-16-1",
+      "B": "Neural-t1b-16-1",
+      "WinsA": 227,
+      "Draws": 23,
+      "WinsB": 320
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Neural-n2-16-1",
+      "B": "Neural-t1-16-1",
+      "WinsA": 439,
+      "Draws": 37,
+      "WinsB": 414
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Master-8-3-5-12-5",
+      "B": "Neural-t1b-16-1",
+      "WinsA": 306,
+      "Draws": 29,
+      "WinsB": 427
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Neural-t1-16-1",
+      "B": "Strategist-4-8",
+      "WinsA": 146,
+      "Draws": 7,
+      "WinsB": 43
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Neural-n2-16-1",
+      "B": "Neural-t1b-16-1",
+      "WinsA": 430,
+      "Draws": 22,
+      "WinsB": 448
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Neural-t1-16-1",
+      "B": "Neural-t1b-16-1",
+      "WinsA": 446,
+      "Draws": 26,
+      "WinsB": 458
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Neural-n2-16-1",
+      "B": "Strategist-6-8",
+      "WinsA": 279,
+      "Draws": 16,
+      "WinsB": 105
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Master-8-3-5-12-5",
+      "B": "Strategist-6-8",
+      "WinsA": 255,
+      "Draws": 12,
+      "WinsB": 223
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Master-8-3-5-12-5",
+      "B": "Neural-t0-16-1",
+      "WinsA": 242,
+      "Draws": 16,
+      "WinsB": 268
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Neural-t1b-16-1",
+      "B": "Strategist-4-8",
+      "WinsA": 125,
+      "Draws": 4,
+      "WinsB": 49
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Neural-n3-16-1",
+      "B": "Strategist-6-8",
+      "WinsA": 126,
+      "Draws": 5,
+      "WinsB": 55
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Neural-n2-16-1",
+      "B": "Neural-n3-16-1",
+      "WinsA": 359,
+      "Draws": 19,
+      "WinsB": 382
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Neural-n3-16-1",
+      "B": "Neural-t1-16-1",
+      "WinsA": 400,
+      "Draws": 31,
+      "WinsB": 363
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Neural-n3-16-1",
+      "B": "Neural-t0-16-1",
+      "WinsA": 215,
+      "Draws": 11,
+      "WinsB": 134
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Master-8-3-5-12-5",
+      "B": "Neural-n3-16-1",
+      "WinsA": 243,
+      "Draws": 17,
+      "WinsB": 314
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Neural-n3-16-1",
+      "B": "Neural-t1b-16-1",
+      "WinsA": 380,
+      "Draws": 27,
+      "WinsB": 379
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Neural-n4-16-1",
+      "B": "Neural-t1-16-1",
+      "WinsA": 294,
+      "Draws": 16,
+      "WinsB": 268
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Master-8-3-5-12-5",
+      "B": "Neural-n4-16-1",
+      "WinsA": 226,
+      "Draws": 14,
+      "WinsB": 314
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Neural-n2-16-1",
+      "B": "Neural-n4-16-1",
+      "WinsA": 263,
+      "Draws": 22,
+      "WinsB": 287
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Neural-n4-16-1",
+      "B": "Neural-t0-16-1",
+      "WinsA": 121,
+      "Draws": 6,
+      "WinsB": 59
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Neural-n4-16-1",
+      "B": "Neural-t1b-16-1",
+      "WinsA": 302,
+      "Draws": 14,
+      "WinsB": 296
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Neural-n3-16-1",
+      "B": "Neural-n4-16-1",
+      "WinsA": 267,
+      "Draws": 24,
+      "WinsB": 271
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Neural-n5-16-1",
+      "B": "Neural-t1-16-1",
+      "WinsA": 197,
+      "Draws": 8,
+      "WinsB": 183
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Neural-n5-16-1",
+      "B": "Neural-t1b-16-1",
+      "WinsA": 202,
+      "Draws": 17,
+      "WinsB": 169
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Neural-n4-16-1",
+      "B": "Neural-n5-16-1",
+      "WinsA": 167,
+      "Draws": 12,
+      "WinsB": 163
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Neural-n3-16-1",
+      "B": "Neural-n5-16-1",
+      "WinsA": 190,
+      "Draws": 17,
+      "WinsB": 175
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Master-8-3-5-12-5",
+      "B": "Neural-n5-16-1",
+      "WinsA": 66,
+      "Draws": 3,
+      "WinsB": 127
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Neural-n2-16-1",
+      "B": "Neural-n5-16-1",
+      "WinsA": 216,
+      "Draws": 9,
+      "WinsB": 177
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Neural-n6-16-1",
+      "B": "Neural-t1-16-1",
+      "WinsA": 100,
+      "Draws": 8,
+      "WinsB": 90
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Neural-n2-16-1",
+      "B": "Neural-n6-16-1",
+      "WinsA": 90,
+      "Draws": 8,
+      "WinsB": 112
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Neural-n3-16-1",
+      "B": "Neural-n6-16-1",
+      "WinsA": 74,
+      "Draws": 5,
+      "WinsB": 87
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Neural-n5-16-1",
+      "B": "Neural-n6-16-1",
+      "WinsA": 94,
+      "Draws": 9,
+      "WinsB": 87
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Neural-n6-16-1",
+      "B": "Neural-t1b-16-1",
+      "WinsA": 86,
+      "Draws": 11,
+      "WinsB": 91
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Neural-n4-16-1",
+      "B": "Neural-n6-16-1",
+      "WinsA": 98,
+      "Draws": 6,
+      "WinsB": 86
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Strategist-1-8",
+      "B": "Strategist-4-8",
+      "WinsA": 89,
+      "Draws": 4,
+      "WinsB": 99
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Neural-n4-16-1",
+      "B": "Strategist-1-8",
+      "WinsA": 112,
+      "Draws": 3,
+      "WinsB": 27
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Neural-t0-4-1",
+      "B": "Strategist-6-8",
+      "WinsA": 97,
+      "Draws": 5,
+      "WinsB": 72
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Master-8-3-5-12-5",
+      "B": "Neural-n4-64-1",
+      "WinsA": 76,
+      "Draws": 5,
+      "WinsB": 111
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Neural-n4-64-1",
+      "B": "Strategist-1-8",
+      "WinsA": 152,
+      "Draws": 7,
+      "WinsB": 31
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Neural-n4-4-2",
+      "B": "Strategist-4-8",
+      "WinsA": 125,
+      "Draws": 4,
+      "WinsB": 35
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Neural-n4-4-2",
+      "B": "Strategist-6-8",
+      "WinsA": 140,
+      "Draws": 6,
+      "WinsB": 46
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Neural-n4-4-2",
+      "B": "Neural-t0-4-1",
+      "WinsA": 94,
+      "Draws": 2,
+      "WinsB": 54
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Neural-n4-16-1",
+      "B": "Neural-n4-64-1",
+      "WinsA": 94,
+      "Draws": 3,
+      "WinsB": 85
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Neural-n4-16-1",
+      "B": "Neural-t0-4-1",
+      "WinsA": 98,
+      "Draws": 3,
+      "WinsB": 61
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Master-8-3-5-12-5",
+      "B": "Strategist-1-8",
+      "WinsA": 131,
+      "Draws": 3,
+      "WinsB": 30
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Neural-n4-16-1",
+      "B": "Neural-n4-8-2",
+      "WinsA": 65,
+      "Draws": 3,
+      "WinsB": 82
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Neural-n4-8-2",
+      "B": "Neural-t0-4-1",
+      "WinsA": 130,
+      "Draws": 5,
+      "WinsB": 57
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Neural-n4-16-1",
+      "B": "Strategist-6-8",
+      "WinsA": 131,
+      "Draws": 5,
+      "WinsB": 56
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Neural-n4-8-2",
+      "B": "Strategist-6-8",
+      "WinsA": 113,
+      "Draws": 6,
+      "WinsB": 31
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Master-8-3-5-12-5",
+      "B": "Neural-n4-8-2",
+      "WinsA": 42,
+      "Draws": 7,
+      "WinsB": 137
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Master-8-3-5-12-5",
+      "B": "Neural-t0-4-1",
+      "WinsA": 76,
+      "Draws": 6,
+      "WinsB": 74
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Neural-n4-8-2",
+      "B": "Strategist-4-8",
+      "WinsA": 158,
+      "Draws": 4,
+      "WinsB": 36
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Neural-n4-16-1",
+      "B": "Strategist-4-8",
+      "WinsA": 132,
+      "Draws": 3,
+      "WinsB": 37
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Neural-n4-64-1",
+      "B": "Neural-t0-4-1",
+      "WinsA": 120,
+      "Draws": 8,
+      "WinsB": 60
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Neural-n4-4-2",
+      "B": "Strategist-1-8",
+      "WinsA": 139,
+      "Draws": 4,
+      "WinsB": 21
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Neural-n4-64-1",
+      "B": "Strategist-6-8",
+      "WinsA": 105,
+      "Draws": 3,
+      "WinsB": 44
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Neural-n4-8-2",
+      "B": "Strategist-1-8",
+      "WinsA": 148,
+      "Draws": 3,
+      "WinsB": 23
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Neural-n4-16-2",
+      "B": "Strategist-4-8",
+      "WinsA": 155,
+      "Draws": 2,
+      "WinsB": 35
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Neural-t0-4-1",
+      "B": "Strategist-1-8",
+      "WinsA": 124,
+      "Draws": 4,
+      "WinsB": 68
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Neural-n4-16-2",
+      "B": "Strategist-1-8",
+      "WinsA": 110,
+      "Draws": 4,
+      "WinsB": 18
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Neural-n4-16-2",
+      "B": "Neural-n4-64-1",
+      "WinsA": 100,
+      "Draws": 6,
+      "WinsB": 62
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Neural-n4-16-1",
+      "B": "Neural-n4-16-2",
+      "WinsA": 71,
+      "Draws": 10,
+      "WinsB": 103
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Strategist-1-8",
+      "B": "Strategist-6-8",
+      "WinsA": 62,
+      "Draws": 6,
+      "WinsB": 96
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Master-8-3-5-12-5",
+      "B": "Neural-n4-4-2",
+      "WinsA": 54,
+      "Draws": 6,
+      "WinsB": 102
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Neural-n4-4-2",
+      "B": "Neural-n4-8-2",
+      "WinsA": 78,
+      "Draws": 4,
+      "WinsB": 94
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Neural-n4-16-1",
+      "B": "Neural-n4-4-2",
+      "WinsA": 80,
+      "Draws": 2,
+      "WinsB": 84
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Neural-n4-4-2",
+      "B": "Neural-n4-64-1",
+      "WinsA": 76,
+      "Draws": 1,
+      "WinsB": 85
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Neural-n4-16-2",
+      "B": "Neural-n4-4-2",
+      "WinsA": 87,
+      "Draws": 5,
+      "WinsB": 84
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Neural-n4-16-2",
+      "B": "Neural-t0-4-1",
+      "WinsA": 109,
+      "Draws": 13,
+      "WinsB": 40
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Neural-n4-64-1",
+      "B": "Strategist-4-8",
+      "WinsA": 98,
+      "Draws": 2,
+      "WinsB": 30
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Master-8-3-5-12-5",
+      "B": "Neural-n4-16-2",
+      "WinsA": 56,
+      "Draws": 6,
+      "WinsB": 132
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Neural-n4-16-2",
+      "B": "Neural-n4-8-2",
+      "WinsA": 64,
+      "Draws": 5,
+      "WinsB": 59
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Neural-n4-16-2",
+      "B": "Strategist-6-8",
+      "WinsA": 132,
+      "Draws": 5,
+      "WinsB": 29
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Neural-n4-64-1",
+      "B": "Neural-n4-8-2",
+      "WinsA": 70,
+      "Draws": 4,
+      "WinsB": 80
+    },
+    {
+      "Variant": "OwnHand-Winner",
+      "A": "Neural-t0-4-1",
+      "B": "Strategist-4-8",
+      "WinsA": 87,
+      "Draws": 6,
+      "WinsB": 43
+    }
+  ],
+  "Names": {}
+}

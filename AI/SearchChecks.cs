@@ -14,6 +14,8 @@ public static class SearchChecks
                         Compare(new(play, lead), clan, seed);
         CheckParallel();
         CheckBlind();
+        CheckMaster();
+        CheckNeural();
         Console.WriteLine("Estado rápido e podas conferem com o motor.");
     }
 
@@ -106,6 +108,110 @@ public static class SearchChecks
                 // O empate pode escolher outra jogada; o valor não pode mudar.
                 Check(pruned.Nodes <= full.Nodes, "a poda visitou mais nós");
             }
+    }
+
+    /// <summary>
+    /// A posição da rede é a mesma vinda do motor ou de um mundo, só usa informação pública (trocar cartas
+    /// entre mãos com as mesmas cores não muda nada), e a rede salva prevê o mesmo que a original.
+    /// </summary>
+    static void CheckNeural()
+    {
+        var network = new Network(16, 8, new Random(3));
+        var file = Path.Combine(Path.GetTempPath(), $"tatsu-rede-{Environment.ProcessId}.bin");
+        network.Save(file);
+        var loaded = Network.Load(file);
+        File.Delete(file);
+        for (int seed = 0; seed < 60; seed++)
+        {
+            var random = new Random(seed);
+            var game = new GameState(new(PlayRule.OwnHand, LeadRule.Winner), random, (Clan)(seed & 1));
+            while (!game.IsOver)
+            {
+                if (game.Table.Count == 0)
+                {
+                    var position = Position.Of(game);
+                    var world = new FastState();
+                    world.Load(game.ViewFor(game.Leader), random);
+                    uint[] hands = [.. Enumerable.Range(0, Seats.Count).Select(s => game.Hand(s).Aggregate(0u, (m, c) => m | 1u << c.Id))];
+                    world.SetHands(hands);
+                    Check(Position.Of(world) == position, "posição do mundo e do motor");
+                    // Um mundo sorteado tem as mesmas cores por mão: a posição não pode mudar.
+                    var other = new FastState();
+                    other.Load(game.ViewFor((game.Leader + 1) % 4), random);
+                    Check(Position.Of(other) == position, "posição só com informação pública");
+                    Check(MathF.Abs(network.Predict(position) - loaded.Predict(position)) < 1e-6f, "rede salva");
+                }
+                var moves = game.LegalMoves();
+                game.Apply(moves[random.Next(moves.Count)]);
+            }
+        }
+    }
+
+    /// <summary>O estado do Mestre acompanha o motor, a chave incremental confere, e as podas não mudam o valor.</summary>
+    static void CheckMaster()
+    {
+        foreach (var lead in Enum.GetValues<LeadRule>())
+            for (int seed = 0; seed < 200; seed++)
+            {
+                var random = new Random(seed);
+                var game = new GameState(new(PlayRule.OwnHand, lead), random, (Clan)(seed & 1));
+                var seat = seed % 4;
+                MasterState? state = null;
+                var snapshots = new Stack<object>();
+                while (!game.IsOver)
+                {
+                    if (game.Actor == seat)
+                    {
+                        var fresh = new MasterState();
+                        fresh.Load(game.ViewFor(seat));
+                        state ??= fresh;
+                        Check(fresh.Mine == game.LegalMoves().OfType<PlayCard>().Aggregate(0u, (m, p) => m | 1u << p.Card.Id), "mão do Mestre");
+                        Check(fresh.ClanOf(seat) == (int)game.ClanOf(seat) && fresh.Trick == game.Trick, "carga do Mestre");
+                        if (seed < 12 && game.Trick >= 3)
+                            CheckMasterPruning(fresh);
+                    }
+                    var moves = game.LegalMoves();
+                    var move = (PlayCard)moves[random.Next(moves.Count)];
+                    if (state is not null)
+                    {
+                        snapshots.Push(state.Snapshot());
+                        state.Apply(move.Card.Id);
+                        Check(state.Key == state.Recompute(), "Zobrist incremental");
+                        Check(state.CountsMatch(), "cores dos ocultos no Mestre");
+                    }
+                    game.Apply(move);
+                    if (state is not null)
+                        Check(state.Trick == game.Trick && state.Turn == game.Turn && state.TableCount == game.Table.Count
+                            && state.Points(0) == game.ScoreOf(Clan.Gold).Simple && state.Points(1) == game.ScoreOf(Clan.Red).Simple
+                            && state.TablePoints == game.Table.Sum(t => t.Card.Points) + game.Pot.Sum(c => c.Points),
+                            "andamento do Mestre");
+                }
+                if (state is null)
+                    continue;
+                Check(state.Difference == game.ScoreOf(Clan.Gold).Total - game.ScoreOf(Clan.Red).Total, "placar do Mestre");
+                while (snapshots.Count > 0)
+                {
+                    state.Undo();
+                    Check(snapshots.Pop().Equals(state.Snapshot()), "desfazer do Mestre");
+                }
+            }
+    }
+
+    static void CheckMasterPruning(MasterState state)
+    {
+        foreach (var settings in new MasterSettings[] { new(4, 2, 3, 0), new(8, 2, 2, 8), new(8, 3, 4, 0),
+            new(8, 3, 4, 0, Options: MasterOptions.WeightedRivals | MasterOptions.WeightedPartner), new(4, 3, 3, 0, Options: MasterOptions.PartnerAny) })
+        {
+            var plain = new MasterSearch(settings) { Pruning = false, UseTable = false }.Choose(state);
+            var pruned = new MasterSearch(settings) { UseTable = false }.Choose(state);
+            var table = new MasterSearch(settings).Choose(state);
+            var threads = new MasterSearch(settings with { Threads = 4 }) { UseTable = false }.Choose(state);
+            Check(MathF.Abs(plain.Value - table.Value) < 1e-4f, $"tabela do Mestre {settings}: {plain} {table}");
+            Check(MathF.Abs(plain.Value - threads.Value) < 1e-4f, $"threads do Mestre {settings}: {plain} {threads}");
+            var full = new MasterSearch(settings with { Threads = 4 }).Choose(state);
+            Check(MathF.Abs(plain.Value - pruned.Value) < 1e-4f && MathF.Abs(plain.Value - full.Value) < 1e-4f,
+                $"podas do Mestre {settings}: {plain} {pruned} {full}");
+        }
     }
 
     /// <summary>A busca sem sorteio: regras, desfazer, expectativa incremental, candidatas e podas.</summary>

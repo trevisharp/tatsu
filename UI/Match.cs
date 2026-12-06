@@ -68,10 +68,10 @@ public sealed class Match
     Task<Move>? thinking;
     float timer = 1.9f;
 
-    public Match(GameState state, IReadOnlyList<CardView> views, AiModel rival, Random random)
+    public Match(GameState state, IReadOnlyList<CardView> views, IReadOnlyList<AiModel> models, Random random)
     {
         State = state;
-        bots = [.. Enumerable.Range(0, Seats.Count).Select(_ => rival.CreateBot(new Random(random.Next()), source.Token,
+        bots = [.. Enumerable.Range(0, Seats.Count).Select(seat => models[seat].CreateBot(new Random(random.Next()), source.Token,
                 // Só um bot pensa por vez; sobra um núcleo para a tela.
                 Math.Max(1, Environment.ProcessorCount - 1)))];
         motions = views.ToDictionary(view => view.Card.Id, view => new CardMotion(view.Card, view));

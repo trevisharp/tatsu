@@ -3,53 +3,66 @@ using Tatsu.Game;
 
 namespace Tatsu.UI;
 
-/// <summary>Tela inicial: escolha do clã e das variantes.</summary>
+/// <summary>Recursos escondidos atrás de flags da linha de comando.</summary>
+public static class Features
+{
+    /// <summary>--variantes: as 4 variantes, a escolha do clã e o Modo IA na tela.</summary>
+    public static bool AllVariants { get; set; }
+
+    /// <summary>A variante em foco: "sua mão", e inicia quem venceu a vasa ou jogou a fusão.</summary>
+    public static readonly Rules Focus = new(PlayRule.OwnHand, LeadRule.Winner);
+}
+
+/// <summary>
+/// Tela inicial: escolha dos bots de cada assento e "Iniciar partida". Os bots são os modelos salvos,
+/// ordenados pelo ELO na variante. Com --variantes, também a variante, o clã e o Modo IA.
+/// </summary>
 public interface Menu : View
 {
+    const float RowWidth = 560, RowHeight = 46, RowGap = 56;
+    static readonly string[] seats = ["", "Ryu · rival", "Mizu · parceiro", "Kaen · rival"];
+
     [Private] float Time { get; set; }
     [Private, Untracked] Clan Clan { get; set; }
-    [Private, Untracked] PlayRule Play { get; set; }
-    [Private, Untracked] LeadRule Lead { get; set; }
-    [Private, Untracked] OptionCard[] Options { get; set; }
+    [Private, Untracked] int VariantIndex { get; set; }
+    [Private, Untracked] PushButton VariantButton { get; set; }
+    [Private, Untracked] PushButton ClanButton { get; set; }
+    [Private, Untracked] PushButton[] BotButtons { get; set; }
+    [Private, Untracked] AiModel?[] Bots { get; set; }
     [Private, Untracked] PushButton Start { get; set; }
     [Private, Untracked] PushButton Ai { get; set; }
-    [Private, Untracked] PushButton Rivals { get; set; }
-    [Private, Untracked] AiModel? Rival { get; set; }
+
+    Rules Rules => Features.AllVariants ? Variant.All[VariantIndex + 1].Rules! : Features.Focus;
 
     void Design()
     {
-        Options =
-        [
-            OptionCard("Clã Dourado", "Vence as vasas com cartas douradas", tint: Palette.Gold),
-            OptionCard("Clã Vermelho", "Vence as vasas com cartas vermelhas", tint: Palette.Red),
-            OptionCard("Seu clã ou pedir", "Joga o seu clã ou pede a outro jogador"),
-            OptionCard("Sua mão", "Qualquer carta da mão, até a do clã rival"),
-            OptionCard("Sentido horário", "Cada vasa é iniciada pelo próximo jogador"),
-            OptionCard("Quem venceu", "Inicia quem venceu a vasa ou jogou a fusão"),
-        ];
-        Start = PushButton("Jogar", w: 240, h: 58, fontSize: 22, primary: true);
+        VariantIndex = Variant.All.Skip(1).ToList().FindIndex(v => v.Rules == Features.Focus);
+        Bots = new AiModel?[Seats.Count];
+        VariantButton = PushButton("", w: RowWidth, h: RowHeight, fontSize: 15, tint: Palette.Muted);
+        ClanButton = PushButton("", w: RowWidth, h: RowHeight, fontSize: 15, tint: Palette.Muted);
+        BotButtons = [.. Enumerable.Range(0, Seats.Count - 1).Select(_ => PushButton("", w: RowWidth, h: RowHeight, fontSize: 14))];
+        Start = PushButton("Iniciar partida", w: 300, h: 58, fontSize: 21, primary: true);
+        Ai = PushButton("Modo IA", w: 150, h: 46, fontSize: 16);
 
-        Ai = PushButton("Modo IA", w: 150, h: 44, fontSize: 16);
-        Rivals = PushButton("", w: 290, h: 44, fontSize: 13, tint: Palette.Muted);
-        Ai.Clicked = () => App.Push<Lab>();
-        // Passa pelos modelos salvos no Modo IA.
-        Rivals.Clicked = () =>
+        VariantButton.Clicked = () => VariantIndex = (VariantIndex + 1) % (Variant.All.Count - 1);
+        ClanButton.Clicked = () => Clan = 1 - Clan;
+        for (int i = 0; i < BotButtons.Length; i++)
         {
-            AiModel[] models = [.. ModelStore.Shared.Models];
-            Rival = models[(Array.IndexOf(models, Rival ?? AiModel.Random) + 1) % models.Length];
-        };
-
-        Options[0].Clicked = () => Clan = Clan.Gold;
-        Options[1].Clicked = () => Clan = Clan.Red;
-        Options[2].Clicked = () => Play = PlayRule.OwnClanOrAsk;
-        Options[3].Clicked = () => Play = PlayRule.OwnHand;
-        Options[4].Clicked = () => Lead = LeadRule.Clockwise;
-        Options[5].Clicked = () => Lead = LeadRule.Winner;
+            var seat = i + 1;
+            // Passa pelos modelos salvos, do maior ELO ao menor.
+            BotButtons[i].Clicked = () =>
+            {
+                var models = Ranked();
+                Bots[seat] = models[(Array.IndexOf(models, Bots[seat] ?? models[0]) + 1) % models.Length];
+            };
+        }
+        Ai.Clicked = () => App.Push<Lab>();
         Start.Clicked = () => App.Push<Table>(table =>
         {
+            var models = Ranked();
             table.Clan = Clan;
-            table.Rules = new(Play, Lead);
-            table.Rival = Rival;
+            table.Rules = Rules;
+            table.Bots = [.. Bots.Select(bot => bot ?? models[0])];
         });
 
         Show(() =>
@@ -63,16 +76,23 @@ public interface Menu : View
             var open = blink < 0.3f ? MathF.Abs(blink - 0.15f) / 0.15f : 1;
             Brush.Eye(middle, h - 120, 95, Palette.Gold, MathF.Max(0.02f, open));
             Brush.Text("TATSU", Brush.Title, 76, Palette.Ivory, middle, h - 270, Align.Center);
-            Brush.Text("duplas · vasas · fusões", Brush.Body, 17, Palette.Muted, middle, h - 302, Align.Center);
-
-            string[] labels = ["SEU CLÃ", "A · O QUE SE JOGA", "B · QUEM INICIA A VASA"];
-            for (int row = 0; row < 3; row++)
-                Brush.Text(labels[row], Brush.Body, 13, Palette.Gold, middle - 345, Top(h) - row * 118 + 94);
+            var rules = Rules;
+            var subtitle = (rules.Play == PlayRule.OwnHand ? "sua mão" : "seu clã ou pedir")
+                + (rules.Lead == LeadRule.Winner ? " · inicia quem venceu ou jogou a fusão" : " · sentido horário");
+            Brush.Text(subtitle, Brush.Body, 17, Palette.Muted, middle, h - 302, Align.Center);
+            Brush.Text("BOTS", Brush.Body, 13, Palette.Gold, middle - RowWidth / 2, BotButtons[0].LocalY + RowHeight + 10);
         });
-        Show(() => { Show(Options); Show(Start); Show(Ai); Show(Rivals); });
+        Show(() => { Show(VariantButton); Show(ClanButton); Show(BotButtons); Show(Start); Show(Ai); });
     }
 
-    private static float Top(float h) => h - 450;
+    /// <summary>Os modelos salvos, do maior ELO ao menor na variante escolhida.</summary>
+    private AiModel[] Ranked()
+    {
+        var store = ModelStore.Shared;
+        var ratings = store.RatingsOf(Variant.All[VariantIndex + 1].Key);
+        AiModel[] models = [.. store.Models.OrderByDescending(m => ratings.TryGetValue(m.Key, out var r) && r.Games > 0 ? r.Elo : double.MinValue)];
+        return models.Length > 0 ? models : [AiModel.Random];
+    }
 
     void Load() => Arrange();
 
@@ -85,26 +105,41 @@ public interface Menu : View
     private void Arrange()
     {
         float w = Window.Width, h = Window.Height;
-        for (int i = 0; i < Options.Length; i++)
+        var left = MathF.Round((w - RowWidth) / 2);
+        var y = h - 360 - RowHeight;
+        // Todos os filhos ficam montados; o que não aparece sai da tela.
+        foreach (var extra in new[] { VariantButton, ClanButton })
         {
-            Options[i].LocalX = MathF.Round(w / 2) - 345 + i % 2 * 360;
-            Options[i].LocalY = Top(h) - i / 2 * 118;
+            extra.LocalX = Features.AllVariants ? left : -5000;
+            extra.LocalY = y;
+            if (Features.AllVariants)
+                y -= RowGap;
         }
-        // Um modelo escolhido pode ter sido apagado no Modo IA.
-        if (Rival is { } rival && !ModelStore.Shared.Models.Contains(rival))
-            Rival = null;
-        Rivals.Label = $"Bots: {(Rival ?? AiModel.Random).Label}";
-        Ai.LocalX = MathF.Round(w / 2) - 365;
-        Start.LocalX = MathF.Round(w / 2) - 195;
-        Rivals.LocalX = MathF.Round(w / 2) + 65;
-        Start.LocalY = MathF.Max(18, Top(h) - 2 * 118 - 88);
-        Ai.LocalY = Rivals.LocalY = Start.LocalY + 7;
+        if (Features.AllVariants)
+            y -= 18;
 
-        Options[0].Selected = Clan == Clan.Gold;
-        Options[1].Selected = Clan == Clan.Red;
-        Options[2].Selected = Play == PlayRule.OwnClanOrAsk;
-        Options[3].Selected = Play == PlayRule.OwnHand;
-        Options[4].Selected = Lead == LeadRule.Clockwise;
-        Options[5].Selected = Lead == LeadRule.Winner;
+        var models = Ranked();
+        var ratings = ModelStore.Shared.RatingsOf(Variant.All[VariantIndex + 1].Key);
+        for (int i = 0; i < BotButtons.Length; i++)
+        {
+            var seat = i + 1;
+            // Um modelo escolhido pode ter sido apagado no Modo IA.
+            if (Bots[seat] is { } chosen && !models.Contains(chosen))
+                Bots[seat] = null;
+            var model = Bots[seat] ?? models[0];
+            var elo = ratings.TryGetValue(model.Key, out var r) && r.Games > 0 ? $" · ELO {r.Elo:0}" : "";
+            BotButtons[i].Label = $"{seats[seat]}:  {ModelStore.Shared.Display(model)}{elo}";
+            BotButtons[i].LocalX = left;
+            BotButtons[i].LocalY = y;
+            y -= RowGap;
+        }
+
+        var variant = Variant.All[VariantIndex + 1];
+        VariantButton.Label = $"Variante: {variant.Label}";
+        ClanButton.Label = $"Seu clã: {(Clan == Clan.Gold ? "Dourado" : "Vermelho")}";
+        Start.LocalY = Ai.LocalY = MathF.Max(14, y - 20);
+        Start.LocalX = Features.AllVariants ? left + RowWidth - 300 : MathF.Round((w - 300) / 2);
+        Ai.LocalX = Features.AllVariants ? left : -5000;
+        Ai.LocalY += 6;
     }
 }
