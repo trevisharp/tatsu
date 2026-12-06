@@ -72,6 +72,26 @@ ELO em "sua mão · quem venceu", 3000 partidas (±24):
 | Mestre 8 · 3/5 · final 12 (especificação) | 1447 | 0,7 |
 | Aleatório | 983 | 0 |
 
+## Redes e liga das estrelas
+
+A rede (`AI/Neural.cs`) prevê se o time de quem começa a vasa vence. Ela só vê o que é público: as
+cartas que ainda não saíram, quantas de cada cor cada jogador tem, placar, acumulado das fusões, vasa e
+quem começa (as cores são trocadas para o time de quem começa ser sempre o dourado). A primeira camada
+é esparsa, como no NNUE: só as linhas ativas são somadas. O bot sorteia mundos coerentes com as cores,
+faz minimax até o fim da vasa atual (ou de 2 vasas) e usa a rede em cada fronteira de vasa.
+
+```bash
+dotnet run -c Release -- --dataset 40000 resultados/redes/g.bin Master-8-3-5-12-5 Strategist-6-8
+dotnet run -c Release -- --train nome 128 64 14 resultados/redes/g.bin    # grava Redes/nome.bin
+dotnet run -c Release -- --liga 5                                          # mais gerações da liga
+dotnet run -c Release -- --estrelas modelos...                             # nomeia e publica no jogo
+```
+
+Modelo com rede: `Neural-rede-mundos-vasas`. A liga (`Redes/liga.json`, ELO em `Redes/liga-elo.json`)
+gera um dataset com os modelos ativos, treina uma rede com os 3 datasets mais recentes, mede tudo e, com
+mais de 6 ativos, aposenta o mais fraco. `Redes/estrelas.json` acompanha o jogo: um arquivo de modelos
+novo já vem com eles.
+
 ## Interpretações das regras
 
 - A vasa sempre se completa com 4 cartas, mesmo com fusão; o acúmulo pode passar de 8 cartas.

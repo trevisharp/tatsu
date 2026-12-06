@@ -15,6 +15,7 @@ public static class SearchChecks
         CheckParallel();
         CheckBlind();
         CheckMaster();
+        CheckNeural();
         Console.WriteLine("Estado rápido e podas conferem com o motor.");
     }
 
@@ -107,6 +108,43 @@ public static class SearchChecks
                 // O empate pode escolher outra jogada; o valor não pode mudar.
                 Check(pruned.Nodes <= full.Nodes, "a poda visitou mais nós");
             }
+    }
+
+    /// <summary>
+    /// A posição da rede é a mesma vinda do motor ou de um mundo, só usa informação pública (trocar cartas
+    /// entre mãos com as mesmas cores não muda nada), e a rede salva prevê o mesmo que a original.
+    /// </summary>
+    static void CheckNeural()
+    {
+        var network = new Network(16, 8, new Random(3));
+        var file = Path.Combine(Path.GetTempPath(), $"tatsu-rede-{Environment.ProcessId}.bin");
+        network.Save(file);
+        var loaded = Network.Load(file);
+        File.Delete(file);
+        for (int seed = 0; seed < 60; seed++)
+        {
+            var random = new Random(seed);
+            var game = new GameState(new(PlayRule.OwnHand, LeadRule.Winner), random, (Clan)(seed & 1));
+            while (!game.IsOver)
+            {
+                if (game.Table.Count == 0)
+                {
+                    var position = Position.Of(game);
+                    var world = new FastState();
+                    world.Load(game.ViewFor(game.Leader), random);
+                    uint[] hands = [.. Enumerable.Range(0, Seats.Count).Select(s => game.Hand(s).Aggregate(0u, (m, c) => m | 1u << c.Id))];
+                    world.SetHands(hands);
+                    Check(Position.Of(world) == position, "posição do mundo e do motor");
+                    // Um mundo sorteado tem as mesmas cores por mão: a posição não pode mudar.
+                    var other = new FastState();
+                    other.Load(game.ViewFor((game.Leader + 1) % 4), random);
+                    Check(Position.Of(other) == position, "posição só com informação pública");
+                    Check(MathF.Abs(network.Predict(position) - loaded.Predict(position)) < 1e-6f, "rede salva");
+                }
+                var moves = game.LegalMoves();
+                game.Apply(moves[random.Next(moves.Count)]);
+            }
+        }
     }
 
     /// <summary>O estado do Mestre acompanha o motor, a chave incremental confere, e as podas não mudam o valor.</summary>

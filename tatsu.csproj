@@ -13,4 +13,8 @@
     <PackageReference Include="Pamella" Version="3.2.0" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Include="Redes\*.bin;Redes\estrela*.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

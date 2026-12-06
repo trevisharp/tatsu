@@ -8,6 +8,30 @@ if (args.Contains("--variantes"))
     args = [.. args.Where(arg => arg != "--variantes")];
 }
 
+if (args is ["--liga", ..])
+{
+    League.Run(args[1..]);
+    return;
+}
+
+if (args is ["--estrelas", ..])
+{
+    League.Name(args[1..]);
+    return;
+}
+
+if (args is ["--dataset", ..])
+{
+    Dataset.Run(args[1..]);
+    return;
+}
+
+if (args is ["--train", ..])
+{
+    Dataset.Train(args[1..]);
+    return;
+}
+
 if (args is ["--rate", ..])
 {
     TournamentCli.Rate(args[1..]);

@@ -1,0 +1,27 @@
+{
+  "Generation": 6,
+  "Active": [
+    "Neural-t1b-16-1",
+    "Neural-n2-16-1",
+    "Neural-n3-16-1",
+    "Neural-n4-16-1",
+    "Neural-n5-16-1",
+    "Neural-n6-16-1"
+  ],
+  "Retired": [
+    "Strategist-4-8",
+    "Strategist-6-8",
+    "Neural-t0-16-1",
+    "Master-8-3-5-12-5",
+    "Neural-t1-16-1"
+  ],
+  "Datasets": [
+    "resultados/redes/g0a.bin",
+    "resultados/redes/g1.bin",
+    "resultados/redes/liga2.bin",
+    "resultados/redes/liga3.bin",
+    "resultados/redes/liga4.bin",
+    "resultados/redes/liga5.bin",
+    "resultados/redes/liga6.bin"
+  ]
+}

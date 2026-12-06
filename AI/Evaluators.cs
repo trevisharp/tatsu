@@ -25,7 +25,7 @@ public abstract class Evaluator
     };
 }
 
-public enum EvaluatorKind { Random, Score, Potential, Strategist, Expectation, Master }
+public enum EvaluatorKind { Random, Score, Potential, Strategist, Expectation, Master, Neural }
 
 /// <summary>Nível 1: só o placar atual. Sem multiplicador não enxerga valor nos pontos.</summary>
 public sealed class ScoreEvaluator : Evaluator

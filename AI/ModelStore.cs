@@ -25,6 +25,8 @@ public sealed class ModelStore
     {
         public List<AiModel> Models { get; set; } = [];
         public List<Pairing> Pairings { get; set; } = [];
+        /// <summary>Nome de estrela de cada modelo, pela chave.</summary>
+        public Dictionary<string, string> Names { get; set; } = [];
     }
 
     static readonly JsonSerializerOptions options = new()
@@ -57,6 +59,7 @@ public sealed class ModelStore
                 var loaded = JsonSerializer.Deserialize<Data>(File.ReadAllText(file), options) ?? new();
                 data.Models = [.. loaded.Models.Where(m => m.IsValid).Distinct()];
                 data.Pairings = loaded.Pairings;
+                data.Names = loaded.Names ?? [];
                 return;
             }
             catch (Exception ex) when (ex is JsonException or NotSupportedException)
@@ -73,6 +76,49 @@ public sealed class ModelStore
             new(EvaluatorKind.Strategist, 4, 8),
             Master
         ];
+        // Um arquivo novo já vem com as estrelas da liga que acompanham o jogo.
+        var stars = Path.Combine(AppContext.BaseDirectory, "Redes", "estrelas.json");
+        if (file is not null && File.Exists(stars))
+            Merge(new ModelStore(stars));
+    }
+
+    /// <summary>O nome de estrela do modelo, se tiver.</summary>
+    public string? NameOf(AiModel model)
+    {
+        lock (gate)
+            return data.Names.GetValueOrDefault(model.Key);
+    }
+
+    /// <summary>Nome e descrição, para mostrar na tela.</summary>
+    public string Display(AiModel model) => NameOf(model) is { } name ? $"{name} · {model.Label}" : model.Label;
+
+    public void SetName(AiModel model, string name)
+    {
+        lock (gate)
+            data.Names[model.Key] = name;
+    }
+
+    /// <summary>Soma os modelos, nomes e confrontos de outro arquivo a este.</summary>
+    public void Merge(ModelStore other)
+    {
+        lock (other.gate)
+            lock (gate)
+            {
+                foreach (var model in other.data.Models.Where(m => !data.Models.Contains(m)))
+                    data.Models.Add(model);
+                foreach (var (key, name) in other.data.Names)
+                    data.Names[key] = name;
+                foreach (var pairing in other.data.Pairings)
+                {
+                    var mine = data.Pairings.Find(p => p.Variant == pairing.Variant && p.A == pairing.A && p.B == pairing.B);
+                    if (mine is null)
+                        data.Pairings.Add(mine = new() { Variant = pairing.Variant, A = pairing.A, B = pairing.B });
+                    mine.WinsA += pairing.WinsA;
+                    mine.Draws += pairing.Draws;
+                    mine.WinsB += pairing.WinsB;
+                }
+            }
+        Save();
     }
 
     public IReadOnlyList<AiModel> Models

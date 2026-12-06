@@ -128,7 +128,7 @@ public interface Menu : View
                 Bots[seat] = null;
             var model = Bots[seat] ?? models[0];
             var elo = ratings.TryGetValue(model.Key, out var r) && r.Games > 0 ? $" · ELO {r.Elo:0}" : "";
-            BotButtons[i].Label = $"{seats[seat]}:  {model.Label}{elo}";
+            BotButtons[i].Label = $"{seats[seat]}:  {ModelStore.Shared.Display(model)}{elo}";
             BotButtons[i].LocalX = left;
             BotButtons[i].LocalY = y;
             y -= RowGap;
